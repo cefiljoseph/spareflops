@@ -56,7 +56,26 @@ Other verbs: `status`, `pause`, `earnings`, `logs` (job ids and token counts, ne
 
 RAM beta: `spareflops offer --market ram --model qwen-2.5-72b --hour 0.40`.
 
-## Use it from Claude Code
+## Use it from Claude
+
+There are three ways in, all with the same five tools (`find_offers`, `quote_job`, `run_job`, `get_job`, `get_wallet`) and the same rules: Claude quotes first, shows who can read the prompt, and asks before `run_job` spends anything.
+
+| Where you use Claude | What to install | Status |
+|---|---|---|
+| claude.ai: web, desktop app, phone | Remote connector (custom connector URL) | Live |
+| Claude Code | Plugin: connector + skill + slash commands | Live |
+| Any other MCP client | Remote URL, or the local `spareflops-mcp` server | Live |
+
+### claude.ai (web, desktop, mobile): remote connector
+
+1. Create an account on the [website](https://cefiljoseph.github.io/spareflops/#account) and save your key.
+2. On the Account page, press **Show my connector address** and copy it. It looks like
+   `https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp?key=sfb_…`
+3. In Claude: **Settings → Connectors → Add custom connector**, name it SpareFlops, paste the address.
+
+The connector is a Supabase Edge Function (`remote/supabase/functions/mcp/index.ts`), speaking MCP over Streamable HTTP. In the test phase the key travels in the address, so treat that address like a password; OAuth replaces it before real money is enabled. Other clients can send `Authorization: Bearer sfb_…` to the same URL instead.
+
+### Claude Code: plugin
 
 1. Install [uv](https://docs.astral.sh/uv/). The plugin starts its MCP server with `uv run`.
 2. Get an account key (`sfb_…`): `spareflops init --new-account "Your name"` prints one, or use the website's Account page, or call `create_account` (see below).
@@ -69,7 +88,7 @@ RAM beta: `spareflops offer --market ram --model qwen-2.5-72b --hour 0.40`.
 
 This adds the tools `find_offers`, `quote_job`, `run_job`, `get_job` and `get_wallet`. It also adds a skill (quote first, repeat the warning, credit the model, never send secrets) and the commands `/spareflops:offers` and `/spareflops:wallet`. Claude always quotes and asks before `run_job` spends anything.
 
-Other MCP clients (Claude Desktop, etc.): `pip install "git+https://github.com/cefiljoseph/spareflops#subdirectory=connector"`, then run `spareflops-mcp` with `SPAREFLOPS_API_KEY` set. A remote connector for claude.ai (web/mobile) needs a public HTTPS host with OAuth and is planned for v1.1.
+Other MCP clients (Claude Desktop, etc.): `pip install "git+https://github.com/cefiljoseph/spareflops#subdirectory=connector"`, then run `spareflops-mcp` with `SPAREFLOPS_API_KEY` set. Or point the client at the remote connector URL above.
 
 Create an account without the CLI:
 ```bash
@@ -77,6 +96,13 @@ curl -s https://mxmcqczkvciotfknrpab.supabase.co/rest/v1/rpc/create_account \
   -H "apikey: sb_publishable_Ubl1pFNlUXRsuDtKfiREnw_hM--7gvl" -H "Content-Type: application/json" \
   -d '{"p_display_name":"Your name"}'
 ```
+
+## Deploy the remote connector
+
+```bash
+supabase functions deploy mcp --no-verify-jwt --project-ref mxmcqczkvciotfknrpab
+```
+(from `remote/`). It does its own key check, so JWT verification is off. It uses the `SUPABASE_URL` and `SUPABASE_ANON_KEY` that Supabase provides; no secrets to set.
 
 ## Apply the database migration
 

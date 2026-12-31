@@ -261,11 +261,12 @@ dialog::backdrop{background:rgb(0 0 0/.45);transition:opacity 250ms var(--ease),
 
   <section class="band" id="claude"><div class="w">
     <h2>Use it from Claude</h2>
-    <p class="lead">The SpareFlops plugin for Claude Code lets Claude send bulk, low-stakes text work to an open model here. Claude quotes first, shows you the maximum cost and who can read the prompt, and runs nothing until you say yes.</p>
+    <p class="lead">Claude can send bulk, low-stakes text work to an open model here, from claude.ai on the web, desktop or phone, or from Claude Code. Claude quotes first, shows you the maximum cost and who can read the prompt, and runs nothing until you say yes.</p>
     <div class="claude">
       <ol class="seq">
         <li><div><b>Create an account and copy your key</b><span class="d">It starts with <code>sfb_</code> and comes with $5 of test credit. <a href="#account">Create an account</a>.</span></div></li>
-        <li><div><b>Add the plugin in Claude Code</b><span class="d">Claude Code asks for your key once and keeps it in its credential store.</span>
+        <li><div><b>In claude.ai: add the connector</b><span class="d">On your <a href="#account">Account</a> page, copy your personal connector address. In Claude, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste the address. It works on the web, the desktop app and the phone app.</span></div></li>
+        <li><div><b>In Claude Code: add the plugin</b><span class="d">Claude Code asks for your key once and keeps it in its credential store.</span>
           <div class="codeline"><code>/plugin marketplace add cefiljoseph/spareflops</code><button type="button" data-copy="/plugin marketplace add cefiljoseph/spareflops">Copy</button></div>
           <div class="codeline"><code>/plugin install spareflops@spareflops</code><button type="button" data-copy="/plugin install spareflops@spareflops">Copy</button></div>
         </div></li>
@@ -276,7 +277,7 @@ dialog::backdrop{background:rgb(0 0 0/.45);transition:opacity 250ms var(--ease),
         <p><b>Claude</b>The cheapest online offer is Qwen 2.5 14B on an RTX 4090 in India. All 40 tickets come to at most $0.0031. Two parties can read these prompts: the seller's machine and SpareFlops' server. Leave out anything with customer data you can't share. Run it?</p>
         <p><b>You</b>Yes.</p>
         <p><b>Claude</b>Done. 40 summaries below, from Qwen 2.5 14B on the seller's RTX 4090. Cost $0.0024 of your $0.0031 cap.</p>
-        <p class="note" style="border:0">Example of how a session goes; prices depend on who is online. A connector for claude.ai on the web comes later.</p>
+        <p class="note" style="border:0">Example of how a session goes; prices depend on who is online.</p>
       </div>
     </div>
   </div></section>
@@ -897,6 +898,13 @@ function drawAccount(){
     ${jobs.length?`<div class="scroll"><table class="mt"><thead><tr><th>When</th><th>Model</th><th>Status</th><th class="r">Tokens, est.</th><th class="r">Cost</th></tr></thead><tbody>${jobs.map(j=>`<tr><td class="c">${esc(when(j.created_at))}</td><td class="wide"><b style="font-weight:600">${esc(mName(j.model))}</b></td><td>${stat(j.status)}</td><td class="r num" data-l="Tokens">${n0(j.est_tokens_in)} in, ${n0(j.est_tokens_out)} out</td><td class="r num" data-l="Cost">${j.cost_micro!=null?usd(j.cost_micro):"–"}</td></tr>`).join("")}</tbody></table></div>`
       :`<p class="empty">No jobs yet. <a href="#gpu">Get a quote on a GPU</a>, or ask Claude once the plugin is set up.</p>`}
     ${served.length?`<h2 class="sec">Jobs your nodes served</h2><div class="scroll"><table class="mt"><thead><tr><th>When</th><th>Model</th><th class="r">Gross</th><th class="r">Fee</th><th class="r">You get</th></tr></thead><tbody>${served.map(j=>`<tr><td class="c">${esc(when(j.created_at))}</td><td class="wide"><b style="font-weight:600">${esc(mName(j.model))}</b><span class="s">${stat(j.status)}</span></td><td class="r num" data-l="Gross">${j.gross_micro!=null?usd(j.gross_micro):"–"}</td><td class="r num" data-l="Fee">${j.fee_micro!=null?usd(j.fee_micro):"–"}</td><td class="r num" data-l="You get">${j.net_micro!=null?usd(j.net_micro):"–"}</td></tr>`).join("")}</tbody></table></div><p class="note">Earnings clear after ${esc(W.holdback_days??7)} days. In the test phase they're never paid out.</p>`:""}
+    <h2 class="sec">Connect Claude</h2>
+    <div class="stack" style="border-top:1px solid var(--ink);padding-top:16px;max-width:720px">
+      <p style="margin:0">To use SpareFlops from claude.ai, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste this address.</p>
+      <p class="note" style="margin:0">The address contains your account key, so treat it like a password. Anyone with it can spend your test credit.</p>
+      <div id="a-mcp"><button type="button" class="btn s" id="a-mcp-show">Show my connector address</button></div>
+      <p class="note" style="margin:0">Using Claude Code instead? Install the plugin from <a href="#claude">Use it from Claude</a> and paste your key when it asks.</p>
+    </div>
     <h2 class="sec">Settings</h2>
     <div class="stack" style="border-top:1px solid var(--ink);padding-top:16px;max-width:720px">
       <label class="chk"><input type="checkbox" id="a-consent" ${hasConsent()?"checked":""}><span><b style="font-weight:600">I understand who can read my prompts.</b> <span class="note" style="font-size:15px">${esc(WARNING)} Untick to be asked again before each job.</span></span></label>
@@ -904,6 +912,8 @@ function drawAccount(){
       <p class="note" style="margin:0" id="a-fnote">Forgetting doesn't delete the account. You'll need the key to use it again.</p>
     </div>`;
   $("k-done")?.addEventListener("click",()=>{FRESH_KEY=null;drawAccount()});
+  $("a-mcp-show")?.addEventListener("click",()=>{const u="https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp?key="+encodeURIComponent(KEY||"");
+    $("a-mcp").innerHTML=`<div class="codeline" style="margin:0"><code>${esc(u)}</code><button type="button" data-copy="${esc(u)}">Copy</button></div>`;});
   $("a-consent").addEventListener("change",e=>lsSet(consentKey(),e.target.checked?"1":null));
   $("a-forget").addEventListener("click",forget);
 }
