@@ -1,0 +1,18 @@
+{
+  "name": "spareflops",
+  "displayName": "SpareFlops",
+  "version": "0.1.0",
+  "description": "Send bulk work from Claude to open-weight models (Llama, Qwen, Mistral, DeepSeek) running on people's spare GPUs. Quote first, spend cap on every job. Test credit only in v1.",
+  "author": { "name": "SpareFlops" },
+  "license": "MIT",
+  "keywords": ["gpu", "inference", "open-weight", "marketplace", "mcp"],
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "SpareFlops account key",
+      "description": "Your account key (starts with sfb_). Get one on the SpareFlops website or with `spareflops init --new-account NAME`.",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

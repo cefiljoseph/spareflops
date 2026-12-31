@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "spareflops": {
+      "command": "uv",
+      "args": ["run", "--quiet", "--script", "${CLAUDE_PLUGIN_ROOT}/server/spareflops_mcp.py"],
+      "env": {
+        "SPAREFLOPS_API_KEY": "${user_config.api_key}"
+      }
+    }
+  }
+}

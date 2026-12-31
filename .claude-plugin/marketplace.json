@@ -1,0 +1,16 @@
+{
+  "name": "spareflops",
+  "owner": {
+    "name": "SpareFlops"
+  },
+  "metadata": {
+    "description": "SpareFlops: a marketplace for spare GPU and RAM compute, usable from Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "spareflops",
+      "source": "./plugin",
+      "description": "Run prompts on open-weight models hosted on people's spare GPUs, from Claude Code."
+    }
+  ]
+}
