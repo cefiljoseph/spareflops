@@ -210,14 +210,17 @@ def test_list_offers_hides_ids_and_keys(rpc):
 def test_migration_reapplies_cleanly(pg):
     with pg.connect() as c:
         secret = c.execute("select value from app_config where key='hmac_secret'").fetchone()[0]
-        c.execute(MIGRATION.read_text())
+        for m in sorted(MIGRATION.parent.glob("*.sql")):
+            c.execute(m.read_text())
         assert c.execute("select value from app_config where key='hmac_secret'").fetchone()[0] == secret
 
 
 def test_no_hardcoded_secret_in_migration():
     sql = MIGRATION.read_text()
     assert "gen_random_bytes(32)" in sql and "hmac_secret" in sql
-    assert "sb_secret" not in sql and "service_role" not in sql
+    for m in MIGRATION.parent.glob("*.sql"):
+        t = m.read_text()
+        assert "sb_secret" not in t and "service_role" not in t, m.name
 
 
 @pytest.mark.skipif(not sandbox.supported()[0], reason="sandbox needs Linux + unshare")

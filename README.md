@@ -62,18 +62,18 @@ There are three ways in, all with the same five tools (`find_offers`, `quote_job
 
 | Where you use Claude | What to install | Status |
 |---|---|---|
-| claude.ai: web, desktop app, phone | Remote connector (custom connector URL) | Live |
+| claude.ai: web, desktop app, phone | Remote connector with OAuth sign-in | Live |
 | Claude Code | Plugin: connector + skill + slash commands | Live |
 | Any other MCP client | Remote URL, or the local `spareflops-mcp` server | Live |
 
 ### claude.ai (web, desktop, mobile): remote connector
 
-1. Create an account on the [website](https://cefiljoseph.github.io/spareflops/#account) and save your key.
-2. On the Account page, press **Show my connector address** and copy it. It looks like
-   `https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp?key=sfb_…`
-3. In Claude: **Settings → Connectors → Add custom connector**, name it SpareFlops, paste the address.
+1. In Claude: **Settings → Connectors → Add custom connector**, name it SpareFlops, and paste
+   `https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp`
+2. Claude opens the SpareFlops approval page. Paste your account key (or create an account there, with $5 of test credit) and press **Allow**.
+3. That's it. To disconnect, remove the connector in Claude.
 
-The connector is a Supabase Edge Function (`remote/supabase/functions/mcp/index.ts`), speaking MCP over Streamable HTTP. In the test phase the key travels in the address, so treat that address like a password; OAuth replaces it before real money is enabled. Other clients can send `Authorization: Bearer sfb_…` to the same URL instead.
+How it works: the connector is a Supabase Edge Function (`remote/supabase/functions/mcp/index.ts`) speaking MCP over Streamable HTTP, with OAuth 2.1: dynamic client registration, authorization code with PKCE (S256), 24-hour access tokens and rotating 90-day refresh tokens. Discovery starts from the `401` challenge's `resource_metadata`; authorization-server metadata is served at `https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration`. The approval page is `site/connect.html`. Codes and tokens are stored only as SHA-256 hashes (`supabase/migrations/0003_oauth.sql`). Other MCP clients can skip OAuth and send `Authorization: Bearer sfb_…` with an account key.
 
 ### Claude Code: plugin
 
@@ -102,7 +102,7 @@ curl -s https://mxmcqczkvciotfknrpab.supabase.co/rest/v1/rpc/create_account \
 ```bash
 supabase functions deploy mcp --no-verify-jwt --project-ref mxmcqczkvciotfknrpab
 ```
-(from `remote/`). It does its own key check, so JWT verification is off. It uses the `SUPABASE_URL` and `SUPABASE_ANON_KEY` that Supabase provides; no secrets to set.
+(from `remote/`). It does its own OAuth and key checks, so Supabase's JWT verification is off. It uses the `SUPABASE_URL` and `SUPABASE_ANON_KEY` that Supabase provides; no secrets to set.
 
 ## Apply the database migration
 

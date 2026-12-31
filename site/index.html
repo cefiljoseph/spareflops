@@ -265,7 +265,8 @@ dialog::backdrop{background:rgb(0 0 0/.45);transition:opacity 250ms var(--ease),
     <div class="claude">
       <ol class="seq">
         <li><div><b>Create an account and copy your key</b><span class="d">It starts with <code>sfb_</code> and comes with $5 of test credit. <a href="#account">Create an account</a>.</span></div></li>
-        <li><div><b>In claude.ai: add the connector</b><span class="d">On your <a href="#account">Account</a> page, copy your personal connector address. In Claude, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste the address. It works on the web, the desktop app and the phone app.</span></div></li>
+        <li><div><b>In claude.ai: add the connector</b><span class="d">In Claude, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste this address. Claude then sends you to SpareFlops to allow access. It works on the web, the desktop app and the phone app.</span>
+          <div class="codeline"><code>https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp</code><button type="button" data-copy="https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp">Copy</button></div></div></li>
         <li><div><b>In Claude Code: add the plugin</b><span class="d">Claude Code asks for your key once and keeps it in its credential store.</span>
           <div class="codeline"><code>/plugin marketplace add cefiljoseph/spareflops</code><button type="button" data-copy="/plugin marketplace add cefiljoseph/spareflops">Copy</button></div>
           <div class="codeline"><code>/plugin install spareflops@spareflops</code><button type="button" data-copy="/plugin install spareflops@spareflops">Copy</button></div>
@@ -901,8 +902,8 @@ function drawAccount(){
     <h2 class="sec">Connect Claude</h2>
     <div class="stack" style="border-top:1px solid var(--ink);padding-top:16px;max-width:720px">
       <p style="margin:0">To use SpareFlops from claude.ai, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste this address.</p>
-      <p class="note" style="margin:0">The address contains your account key, so treat it like a password. Anyone with it can spend your test credit.</p>
-      <div id="a-mcp"><button type="button" class="btn s" id="a-mcp-show">Show my connector address</button></div>
+      <div class="codeline" style="margin:0"><code>https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp</code><button type="button" data-copy="https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp">Copy</button></div>
+      <p class="note" style="margin:0">Claude then opens a SpareFlops page asking you to allow access. In this browser your key is filled in for you; press Allow. To disconnect, remove the connector in Claude.</p>
       <p class="note" style="margin:0">Using Claude Code instead? Install the plugin from <a href="#claude">Use it from Claude</a> and paste your key when it asks.</p>
     </div>
     <h2 class="sec">Settings</h2>
@@ -912,8 +913,6 @@ function drawAccount(){
       <p class="note" style="margin:0" id="a-fnote">Forgetting doesn't delete the account. You'll need the key to use it again.</p>
     </div>`;
   $("k-done")?.addEventListener("click",()=>{FRESH_KEY=null;drawAccount()});
-  $("a-mcp-show")?.addEventListener("click",()=>{const u="https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp?key="+encodeURIComponent(KEY||"");
-    $("a-mcp").innerHTML=`<div class="codeline" style="margin:0"><code>${esc(u)}</code><button type="button" data-copy="${esc(u)}">Copy</button></div>`;});
   $("a-consent").addEventListener("change",e=>lsSet(consentKey(),e.target.checked?"1":null));
   $("a-forget").addEventListener("click",forget);
 }

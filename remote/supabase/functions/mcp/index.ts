@@ -2,10 +2,10 @@
 // deployed as a Supabase Edge Function so claude.ai (web, desktop, mobile) can add it as a
 // custom connector. Same tools and rules as the stdio connector in connector/.
 //
-// Auth (test phase): the buyer's account key (sfb_...) comes from either
-//   * the connector URL: .../functions/v1/mcp?key=sfb_...   (claude.ai custom connectors), or
-//   * an "Authorization: Bearer sfb_..." header               (other MCP clients).
-// The key is never logged or echoed. OAuth replaces the URL key before real money is enabled.
+// Auth: OAuth 2.1 (authorization code + PKCE S256, dynamic client registration). claude.ai
+// discovers it from the 401 challenge and shows the SpareFlops approval page; the resulting
+// access token (sfo_...) is sent as "Authorization: Bearer". Other MCP clients may instead
+// send their account key as "Authorization: Bearer sfb_...". Keys and tokens are never logged.
 //
 // Runs on Deno (Supabase) and on Node 22+ (local tests), using only web-standard APIs.
 
@@ -15,7 +15,9 @@ const env = (k: string): string | undefined =>
 const RPC_URL = (env("SPAREFLOPS_URL") || env("SUPABASE_URL") || "").replace(/\/$/, "");
 // Supabase sets SUPABASE_URL and SUPABASE_ANON_KEY for every edge function.
 const ANON_KEY = env("SPAREFLOPS_ANON_KEY") || env("SUPABASE_ANON_KEY") || "";
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
+const CONNECT_PAGE = env("SPAREFLOPS_CONNECT_PAGE") || "https://cefiljoseph.github.io/spareflops/connect.html";
+const SUPABASE_PUBLIC = env("SUPABASE_URL");
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_WAIT_S = 40; // edge functions have a wall-clock limit; get_job picks up longer jobs
 
@@ -36,6 +38,10 @@ Rules for using these tools:
 5. If an offer is marked mock, the reply is an echo and no model ran; say so.`;
 
 class ToolError extends Error {}
+class RpcFail extends ToolError {
+  code: string; hint: string;
+  constructor(code: string, hint: string) { super(code + (hint ? `: ${hint}` : "")); this.code = code; this.hint = hint; }
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -63,8 +69,7 @@ async function rpc(fn: string, args: Record<string, unknown>): Promise<any> {
   let data: any = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (!r.ok) {
-    const msg = (data && data.message) || `HTTP ${r.status}`;
-    throw new ToolError(msg + (data && data.hint ? `: ${data.hint}` : ""));
+    throw new RpcFail((data && data.message) || `HTTP ${r.status}`, (data && data.hint) || "");
   }
   return data;
 }
@@ -109,12 +114,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Tool = {
   name: string; title: string; description: string; inputSchema: any;
-  annotations: any; needsKey: boolean; run: (a: any, key: string) => Promise<any>;
+  annotations: any; run: (a: any, key: string) => Promise<any>;
 };
 
 const TOOLS: Tool[] = [
   {
-    name: "find_offers", title: "Find offers", needsKey: false,
+    name: "find_offers", title: "Find offers",
     description: "List online SpareFlops offers, cheapest first. Free; creates no job.",
     inputSchema: { type: "object", properties: {
       model: { type: "string", description: 'Optional model id, e.g. "llama-3.3-70b", "qwen-2.5-14b", "llama-3.1-8b".' },
@@ -128,7 +133,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "quote_job", title: "Quote a job", needsKey: true,
+    name: "quote_job", title: "Quote a job",
     description: "Price a prompt before running it. Free; creates no job and sends no prompt text. " +
       "Picks the cheapest online offer for `model` (never your own node) unless `offer_id` is given. " +
       "Show the user the model, hardware, region, max cost and the warning, and ask before run_job.",
@@ -152,7 +157,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "run_job", title: "Run a job (spends credit)", needsKey: true,
+    name: "run_job", title: "Run a job (spends credit)",
     description: "Run a prompt on a seller's machine and charge up to max_cost_usd (test credit in this phase). " +
       "Only call this after quote_job, after showing the user the quote and the warning, and after the user said yes. " +
       "The seller's machine and SpareFlops' relay can read the prompt: never send passwords, keys or private data. " +
@@ -180,14 +185,14 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "get_job", title: "Get a job", needsKey: true,
+    name: "get_job", title: "Get a job",
     description: "Status, output and final cost of one of your jobs. Free.",
     inputSchema: { type: "object", required: ["job_id"], properties: { job_id: { type: "string" } } },
     annotations: { readOnlyHint: true, openWorldHint: true },
     run: async (a, key) => jobView(await rpc("get_job", { p_api_key: key, p_job_id: a.job_id })),
   },
   {
-    name: "get_wallet", title: "Get wallet", needsKey: true,
+    name: "get_wallet", title: "Get wallet",
     description: "Your balance, money held for running jobs, seller earnings and recent jobs. Free.",
     inputSchema: { type: "object", properties: {} },
     annotations: { readOnlyHint: true, openWorldHint: true },
@@ -204,12 +209,9 @@ const TOOLS: Tool[] = [
 
 // ------------------------------------------------------------------ MCP over HTTP
 
-function keyFrom(req: Request): string {
-  const url = new URL(req.url);
-  const q = url.searchParams.get("key");
-  if (q) return q.trim();
+function credFrom(req: Request): string {
   const h = req.headers.get("authorization") || "";
-  const m = h.match(/^Bearer\s+(sfb_[0-9a-f]+)$/i);
+  const m = h.match(/^Bearer\s+(sf[ob]_[0-9a-f]+)$/i);
   return m ? m[1] : "";
 }
 
@@ -234,13 +236,12 @@ async function handleMessage(msg: any, key: string): Promise<any | null> {
       const tool = TOOLS.find((t) => t.name === p.name);
       if (!tool) return err(msg.id, -32602, `Unknown tool: ${p.name}`);
       try {
-        if (tool.needsKey && !/^sfb_[0-9a-f]+$/.test(key))
-          throw new ToolError("No SpareFlops key on this connector. Create an account at https://cefiljoseph.github.io/spareflops/#account " +
-            "and add the connector with the personal URL shown there.");
         const out = await tool.run(p.arguments || {}, key);
         return ok(msg.id, { content: [{ type: "text", text: JSON.stringify(out, null, 2) }], structuredContent: out, isError: false });
       } catch (e) {
-        const text = e instanceof ToolError ? e.message : "Unexpected error in the SpareFlops connector.";
+        const text = e instanceof RpcFail && e.code === "invalid_token"
+          ? "Your SpareFlops sign-in has expired. Disconnect and reconnect SpareFlops in Claude's connector settings."
+          : e instanceof ToolError ? e.message : "Unexpected error in the SpareFlops connector.";
         return ok(msg.id, { content: [{ type: "text", text }], isError: true });
       }
     }
@@ -250,24 +251,169 @@ async function handleMessage(msg: any, key: string): Promise<any | null> {
   }
 }
 
+// ------------------------------------------------------------------ OAuth 2.1
+
+const b64url = (buf: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const s256 = async (verifier: string) => b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
+const oauthErr = (error: string, description: string, status = 400) => json({ error, error_description: description }, status);
+
+function baseUrl(req: Request): string {
+  if (SUPABASE_PUBLIC) return SUPABASE_PUBLIC.replace(/\/$/, "") + "/functions/v1/mcp";
+  return new URL(req.url).origin + "/mcp";
+}
+
+function routeOf(req: Request): string {
+  const path = new URL(req.url).pathname;
+  const i = path.indexOf("/mcp");
+  const rest = i >= 0 ? path.slice(i + 4) : path;
+  return rest.replace(/\/+$/, "");
+}
+
+function asMetadata(base: string) {
+  return {
+    issuer: base,
+    authorization_endpoint: `${base}/authorize`,
+    token_endpoint: `${base}/token`,
+    registration_endpoint: `${base}/register`,
+    response_types_supported: ["code"],
+    grant_types_supported: ["authorization_code", "refresh_token"],
+    code_challenge_methods_supported: ["S256"],
+    token_endpoint_auth_methods_supported: ["none"],
+    scopes_supported: ["spareflops"],
+    service_documentation: "https://github.com/cefiljoseph/spareflops#use-it-from-claude",
+  };
+}
+
+async function readParams(req: Request): Promise<Record<string, string>> {
+  const ct = req.headers.get("content-type") || "";
+  if (ct.includes("application/json")) {
+    const j = await req.json().catch(() => ({}));
+    return Object.fromEntries(Object.entries(j || {}).map(([k, v]) => [k, String(v)]));
+  }
+  const text = await req.text();
+  return Object.fromEntries(new URLSearchParams(text));
+}
+
+async function oauthRoute(req: Request, route: string, base: string): Promise<Response | null> {
+  if (req.method === "GET" && (route === "/.well-known/oauth-protected-resource" || route.startsWith("/.well-known/oauth-protected-resource/")))
+    return json({ resource: base, authorization_servers: [base], bearer_methods_supported: ["header"],
+                  scopes_supported: ["spareflops"], resource_name: "SpareFlops" });
+  if (req.method === "GET" && (route.startsWith("/.well-known/oauth-authorization-server") || route.startsWith("/.well-known/openid-configuration")))
+    return json(asMetadata(base));
+
+  if (route === "/register" && req.method === "POST") {
+    const b = await req.json().catch(() => null);
+    if (!b || !Array.isArray(b.redirect_uris)) return oauthErr("invalid_redirect_uri", "redirect_uris is required.");
+    try {
+      const c = await rpc("oauth_register", { p_redirect_uris: b.redirect_uris, p_client_name: b.client_name });
+      return json({ client_id: c.client_id, client_id_issued_at: Math.floor(Date.now() / 1000), client_name: c.client_name,
+        redirect_uris: c.redirect_uris, token_endpoint_auth_method: "none",
+        grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] }, 201);
+    } catch (e) {
+      return oauthErr(e instanceof RpcFail ? e.code : "invalid_client_metadata", e instanceof RpcFail ? e.hint : "Registration failed.");
+    }
+  }
+
+  if (route === "/authorize" && req.method === "GET") {
+    const q = new URL(req.url).searchParams;
+    const clientId = q.get("client_id") || "", redirectUri = q.get("redirect_uri") || "";
+    let client: any;
+    try { client = await rpc("oauth_check_client", { p_client_id: clientId, p_redirect_uri: redirectUri }); }
+    catch (e) {
+      // Never redirect to an address that isn't registered.
+      return new Response(`SpareFlops can't start this sign-in: ${e instanceof RpcFail ? e.hint : "unknown client"}`,
+        { status: 400, headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8" } });
+    }
+    const back = (params: Record<string, string>) => {
+      const u = new URL(redirectUri);
+      for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+      if (q.get("state")) u.searchParams.set("state", q.get("state")!);
+      return Response.redirect(u.toString(), 302);
+    };
+    if (q.get("response_type") !== "code") return back({ error: "unsupported_response_type" });
+    if (q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.get("code_challenge") || ""))
+      return back({ error: "invalid_request", error_description: "PKCE S256 is required." });
+    const page = new URL(CONNECT_PAGE);
+    for (const k of ["client_id", "redirect_uri", "code_challenge", "state"]) if (q.get(k)) page.searchParams.set(k, q.get(k)!);
+    page.searchParams.set("client_name", client.client_name);
+    page.searchParams.set("approve", `${base}/authorize/approve`);
+    return Response.redirect(page.toString(), 302);
+  }
+
+  if (route === "/authorize/approve" && req.method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    const redirectUri = String(b.redirect_uri || "");
+    try {
+      await rpc("oauth_check_client", { p_client_id: b.client_id, p_redirect_uri: redirectUri });
+      const u = new URL(redirectUri);
+      if (b.deny) {
+        u.searchParams.set("error", "access_denied");
+      } else {
+        const r = await rpc("oauth_approve", { p_api_key: String(b.key || "").trim(), p_client_id: b.client_id,
+          p_redirect_uri: redirectUri, p_code_challenge: b.code_challenge });
+        u.searchParams.set("code", r.code);
+      }
+      if (b.state) u.searchParams.set("state", String(b.state));
+      return json({ redirect: u.toString() });
+    } catch (e) {
+      return json({ error: e instanceof RpcFail ? e.code : "server_error",
+                    message: e instanceof RpcFail ? e.hint || e.code : "Something went wrong. Try again." }, 400);
+    }
+  }
+
+  if (route === "/token" && req.method === "POST") {
+    const p = await readParams(req);
+    try {
+      if (p.grant_type === "authorization_code") {
+        if (!p.code_verifier) return oauthErr("invalid_request", "code_verifier is required.");
+        const t = await rpc("oauth_exchange", { p_code: p.code, p_client_id: p.client_id,
+          p_redirect_uri: p.redirect_uri, p_challenge: await s256(p.code_verifier) });
+        if (t && t.error) return oauthErr(t.error, t.error_description || "");
+        return json(t);
+      }
+      if (p.grant_type === "refresh_token")
+        return json(await rpc("oauth_refresh", { p_refresh_token: p.refresh_token, p_client_id: p.client_id }));
+      return oauthErr("unsupported_grant_type", "Use authorization_code or refresh_token.");
+    } catch (e) {
+      return oauthErr(e instanceof RpcFail && e.code.startsWith("invalid_") ? "invalid_grant" : "server_error",
+                      e instanceof RpcFail ? e.hint : "Token request failed.");
+    }
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ entry point
+
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const base = baseUrl(req), route = routeOf(req);
+  const o = await oauthRoute(req, route, base);
+  if (o) return o;
+  if (route !== "") return new Response("Not found", { status: 404, headers: CORS });
+
   if (req.method === "GET") {
     const accept = req.headers.get("accept") || "";
     if (accept.includes("text/event-stream")) return new Response(null, { status: 405, headers: { ...CORS, Allow: "POST" } });
-    return Response.json({ name: "SpareFlops MCP connector", version: VERSION, transport: "streamable-http (POST)",
-      tools: TOOLS.map((t) => t.name), docs: "https://github.com/cefiljoseph/spareflops#use-it-from-claude" }, { headers: CORS });
+    return json({ name: "SpareFlops MCP connector", version: VERSION, transport: "streamable-http (POST)", auth: "OAuth 2.1",
+      tools: TOOLS.map((t) => t.name), docs: "https://github.com/cefiljoseph/spareflops#use-it-from-claude" });
   }
   if (req.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...CORS, Allow: "POST" } });
 
+  const cred = credFrom(req);
+  if (!cred) {
+    return json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Sign in to SpareFlops to use this connector." } }, 401,
+      { "WWW-Authenticate": `Bearer realm="spareflops", resource_metadata="${base}/.well-known/oauth-protected-resource"` });
+  }
   let body: any;
-  try { body = await req.json(); } catch { return Response.json(err(null, -32700, "Parse error"), { status: 400, headers: CORS }); }
-  const key = keyFrom(req);
+  try { body = await req.json(); } catch { return json(err(null, -32700, "Parse error"), 400); }
   const batch = Array.isArray(body);
-  const replies = (await Promise.all((batch ? body : [body]).map((m: any) => handleMessage(m, key)))).filter((r) => r !== null);
+  const replies = (await Promise.all((batch ? body : [body]).map((m: any) => handleMessage(m, cred)))).filter((r) => r !== null);
   if (replies.length === 0) return new Response(null, { status: 202, headers: CORS });
-  return Response.json(batch ? replies : replies[0], { headers: CORS });
+  return json(batch ? replies : replies[0]);
 }
 
 if ((globalThis as any).Deno?.serve) (globalThis as any).Deno.serve(handle);
