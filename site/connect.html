@@ -75,11 +75,18 @@ function draw(fresh) {
       <li>Run jobs that spend your test credit, each up to a cap you approve in the chat</li>
     </ul>
     <p class="warn">${esc(WARNING)}</p>
-    ${fresh ? `<div class="box"><b>Your new account key</b><br>Save it somewhere safe. It's shown once. You'll need it on the SpareFlops website and to reconnect.<br><code>${esc(fresh)}</code></div>` : ""}
+    ${fresh ? `<div class="box"><b>Account created. Your key:</b><br><code>${esc(fresh)}</code><br><span class="note">Copy it somewhere safe; it's shown once. You'll need it on the website or to reconnect. It's filled in below: press Allow.</span></div>` : ""}
+    ${!saved && !fresh ? `
+    <div class="box" style="border-width:2px">
+      <b>New to SpareFlops?</b>
+      <p class="note" style="margin:4px 0 0">Create a free account with $5 of test credit. No card, no email. Then press Allow.</p>
+      <div class="cta" style="margin-top:12px"><button class="p" type="button" id="new">Create my account</button></div>
+    </div>
+    <p class="note" style="margin-top:22px">Already have an account? Paste its key below.</p>` : ""}
     <form id="f" novalidate>
       <label>Your account key<input id="key" autocomplete="off" spellcheck="false" placeholder="sfb_…" value="${esc(saved)}"></label>
-      <p class="note">${saved ? "Filled in from this browser, where you used SpareFlops before." : `No account? <button type="button" id="new" style="min-height:0;padding:0;border:0;font-weight:600;text-decoration:underline">Create one with $5 of test credit</button>.`}</p>
-      <div class="cta"><button class="p" id="allow" type="submit">Allow</button><button type="button" id="deny">Don't allow</button></div>
+      ${saved && !fresh ? `<p class="note">Filled in from this browser, where you used SpareFlops before.</p>` : ""}
+      <div class="cta"><button class="${saved || fresh ? "p" : ""}" id="allow" type="submit">Allow</button><button type="button" id="deny">Don't allow</button></div>
       <p class="err" id="err" role="alert"></p>
     </form>`;
   $("f").addEventListener("submit", e => { e.preventDefault(); send(false) });
@@ -97,6 +104,7 @@ async function createAccount(e) {
     if (!r.ok) throw new Error(d.hint || d.message || "Couldn't create an account.");
     lsSet("sf-key", d.api_key);
     draw(d.api_key);
+    $("allow").focus();
   } catch (err) { $("err").textContent = err.message || "Couldn't reach SpareFlops. Check your connection and try again."; e.target.disabled = false }
 }
 
