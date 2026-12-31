@@ -1,0 +1,34 @@
+name: Demo node (mock model)
+# Runs a SpareFlops seller node on a GitHub runner so the live market is never empty.
+# It uses the MOCK backend: replies are generated test text, not a real model, and the
+# website labels the offer as a mock node. Each run creates its own test account.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"   # restart every 6 hours (a job can run at most 6 hours)
+concurrency:
+  group: demo-node
+  cancel-in-progress: true
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Allow the job sandbox (Ubuntu 24.04 blocks user namespaces by default)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: pip install ./node
+      - name: Create a test account and link this runner
+        # Logs of a public repo are public, so the printed account key is redacted.
+        run: |
+          set -o pipefail
+          spareflops init --new-account "SpareFlops demo (mock)" --backend mock --name github-demo-mock --region "US (GitHub)" --hardware "GitHub runner, CPU only, mock model" 2>&1 | sed -E 's/sf[bn]_[0-9a-f]+/[redacted]/g'
+
+      - name: Sandbox and speed check
+        run: spareflops check 2>&1 | sed -E 's/sf[bn]_[0-9a-f]+/[redacted]/g'
+      - name: Offer Llama 3.1 8B (mock replies)
+        run: spareflops offer --market gpu --model llama-3.1-8b --in 0.02 --out 0.05
+      - name: Serve jobs for about 5 h 50 min
+        run: timeout 21000 spareflops start || [ $? -eq 124 ]
