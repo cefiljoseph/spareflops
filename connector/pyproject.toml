@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spareflops-mcp"
-version = "0.1.0"
-description = "SpareFlops buyer connector: MCP server that lets Claude run prompts on open-weight models on spare GPUs."
+version = "0.2.0"
+description = "SpareFlops connector: MCP server that lets Claude run prompts on open-weight models on volunteers' spare GPUs, free."
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = ["mcp>=2.3,<3"]

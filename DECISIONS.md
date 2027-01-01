@@ -1,5 +1,7 @@
 # SpareFlops v1: final decisions
 
+> **Superseded in part by [FREE.md](FREE.md) (1 January 2027):** SpareFlops is now free and open source. Every pricing, wallet, fee and payout decision below is history.
+
 Written by the lead after round 1, round 2 and the monetisation review. Where this file and a team file disagree, this file wins.
 
 ## Where the team agreed (unanimous in round 2)

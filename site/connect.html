@@ -29,6 +29,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .err{color:var(--bad);font-size:15px;min-height:1.3em;margin-top:10px}
 .box{border:1px solid var(--ink);padding:14px;margin-top:14px;font-size:15px}
 code{font-size:14px;overflow-wrap:anywhere}
+.link{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:400;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .warn{border-left:2px solid var(--ink);padding:4px 0 4px 14px;font-size:15px;margin:18px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -42,7 +43,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 {
 const API = "https://mxmcqczkvciotfknrpab.supabase.co";
 const PK = "sb_publishable_Ubl1pFNlUXRsuDtKfiREnw_hM--7gvl";
-const WARNING = "Two parties can read a prompt: the seller's machine that runs it, and SpareFlops' server that passes it along. Prompts are deleted once the job is settled. Don't send passwords, keys or private data.";
+const WARNING = "Two parties can read your prompt: the volunteer's machine that runs it, and SpareFlops' server that passes it along. Prompts are deleted when the job finishes. Don't send passwords, keys or private data.";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const lsGet = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
@@ -50,6 +51,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} };
 const q = new URLSearchParams(location.search);
 const P = Object.fromEntries(["client_id","redirect_uri","code_challenge","state","client_name","approve"].map(k => [k, q.get(k) || ""]));
 const app = $("app");
+const NETERR = "Couldn't reach SpareFlops. Check your connection and try again.";
 
 // Only send approvals to SpareFlops' own connector (or a local test copy).
 const approveOk = (() => { try { const u = new URL(P.approve);
@@ -64,68 +66,79 @@ if (!P.client_id || !P.redirect_uri || !P.code_challenge || !approveOk || !redir
   draw();
 }
 
-function draw(fresh) {
+function draw() {
   const saved = lsGet("sf-key") || "";
   app.innerHTML = `
-    <h1>Let ${esc(P.client_name || "this app")} use your SpareFlops account?</h1>
-    <p class="note">After you allow it, you'll go back to <b>${esc(redirHost)}</b>.</p>
+    <h1>Connect ${esc(P.client_name || "this app")} to SpareFlops</h1>
+    <p class="note">SpareFlops is free. After you connect, you'll go back to <b>${esc(redirHost)}</b>.</p>
     <ul>
-      <li>See online GPU and RAM offers</li>
-      <li>Quote jobs and check your balance and job history</li>
-      <li>Run jobs that spend your test credit, each up to a cap you approve in the chat</li>
+      <li>See which open models are online</li>
+      <li>Run prompts on volunteers' machines</li>
+      <li>See your usage and report bad replies</li>
     </ul>
     <p class="warn">${esc(WARNING)}</p>
-    ${fresh ? `<div class="box"><b>Account created. Your key:</b><br><code>${esc(fresh)}</code><br><span class="note">Copy it somewhere safe; it's shown once. You'll need it on the website or to reconnect. It's filled in below: press Allow.</span></div>` : ""}
-    ${!saved && !fresh ? `
-    <div class="box" style="border-width:2px">
-      <b>New to SpareFlops?</b>
-      <p class="note" style="margin:4px 0 0">Create a free account with $5 of test credit. No card, no email. Then press Allow.</p>
-      <div class="cta" style="margin-top:12px"><button class="p" type="button" id="new">Create my account</button></div>
-    </div>
-    <p class="note" style="margin-top:22px">Already have an account? Paste its key below.</p>` : ""}
-    <form id="f" novalidate>
-      <label>Your account key<input id="key" autocomplete="off" spellcheck="false" placeholder="sfb_…" value="${esc(saved)}"></label>
-      ${saved && !fresh ? `<p class="note">Filled in from this browser, where you used SpareFlops before.</p>` : ""}
-      <div class="cta"><button class="${saved || fresh ? "p" : ""}" id="allow" type="submit">Allow</button><button type="button" id="deny">Don't allow</button></div>
-      <p class="err" id="err" role="alert"></p>
-    </form>`;
-  $("f").addEventListener("submit", e => { e.preventDefault(); send(false) });
-  $("deny").addEventListener("click", () => send(true));
-  $("new")?.addEventListener("click", createAccount);
+    <div class="cta"><button class="p" id="go" type="button">Connect</button><button type="button" id="deny">Cancel</button></div>
+    <p class="note" style="margin-top:14px">${saved ? "Uses the SpareFlops account saved in this browser." : "No sign-up: a free, anonymous account is made for you and saved in this browser."}
+      <button type="button" class="link" id="other" aria-expanded="false">Use a different account</button></p>
+    <form id="f" novalidate hidden>
+      <label>Account key<input id="key" autocomplete="off" spellcheck="false" placeholder="sfb_…"></label>
+      <p class="note">Find it on the SpareFlops Account page, under Your key.</p>
+      <div class="cta"><button id="usekey" type="submit">Connect with this key</button></div>
+    </form>
+    <p class="err" id="err" role="alert"></p>`;
+  $("go").addEventListener("click", () => connect(null));
+  $("deny").addEventListener("click", () => send(true, ""));
+  $("other").addEventListener("click", e => { const f = $("f"); f.hidden = !f.hidden; e.target.setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("key").focus() });
+  $("f").addEventListener("submit", e => { e.preventDefault(); const k = $("key").value.trim();
+    if (!/^sfb_[0-9a-f]+$/.test(k)) { $("err").textContent = "Paste an account key. It starts with sfb_."; $("key").focus(); return }
+    connect(k) });
 }
 
-async function createAccount(e) {
-  e.target.disabled = true;
+function busy(on, label) {
+  ["go", "deny", "usekey"].forEach(id => { const b = $(id); if (b) b.disabled = on });
+  if (label) $("go").textContent = label;
+}
+
+async function connect(typed) {
+  $("err").textContent = "";
+  busy(true, "Connecting");
+  let key = typed || lsGet("sf-key") || "";
   try {
-    const r = await fetch(`${API}/rest/v1/rpc/create_account`, { method: "POST",
-      headers: { apikey: PK, Authorization: `Bearer ${PK}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_display_name: "Claude user" }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.hint || d.message || "Couldn't create an account.");
-    lsSet("sf-key", d.api_key);
-    draw(d.api_key);
-    $("allow").focus();
-  } catch (err) { $("err").textContent = err.message || "Couldn't reach SpareFlops. Check your connection and try again."; e.target.disabled = false }
+    if (!key) {
+      let r;
+      try { r = await fetch(`${API}/rest/v1/rpc/create_account`, { method: "POST",
+        headers: { apikey: PK, Authorization: `Bearer ${PK}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_display_name: "Guest" }) }) } catch (e) { throw new Error(NETERR) }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || typeof d.api_key !== "string") throw new Error(d.hint || "Couldn't make an account. Try again.");
+      key = d.api_key;
+      lsSet("sf-key", key);
+    }
+    await send(false, key);
+  } catch (err) {
+    $("err").textContent = err.message || NETERR;
+    busy(false, "Connect");
+  }
 }
 
-async function send(deny) {
-  const key = ($("key")?.value || "").trim();
-  if (!deny && !/^sfb_[0-9a-f]+$/.test(key)) { $("err").textContent = "Paste your account key. It starts with sfb_."; $("key").focus(); return }
-  $("allow").disabled = $("deny").disabled = true;
+async function send(deny, key) {
+  busy(true);
   $("err").textContent = "";
   try {
-    const r = await fetch(P.approve, { method: "POST", headers: { "Content-Type": "application/json" },
+    let r;
+    try { r = await fetch(P.approve, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key: deny ? "" : key, deny, client_id: P.client_id, redirect_uri: P.redirect_uri,
-                             code_challenge: P.code_challenge, state: P.state }) });
-    const d = await r.json();
-    if (!r.ok || !d.redirect) throw new Error(d.message || "Couldn't approve. Try again.");
+                             code_challenge: P.code_challenge, state: P.state }) }) } catch (e) { throw new Error(NETERR) }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.redirect) throw new Error(d.message || "Couldn't connect. Try again.");
     if (!d.redirect.startsWith(P.redirect_uri)) throw new Error("Unexpected redirect.");
     if (!deny) lsSet("sf-key", key);
     app.innerHTML = `<h1>${deny ? "Not connected" : "Connected"}</h1><p class="note">Taking you back to ${esc(redirHost)}…</p>`;
     location.assign(d.redirect);
   } catch (err) {
-    $("err").textContent = err.message === "Failed to fetch" ? "Couldn't reach SpareFlops. Check your connection and try again." : err.message;
-    $("allow").disabled = $("deny").disabled = false;
+    if (!deny) throw err;
+    $("err").textContent = err.message;
+    busy(false);
   }
 }
 }

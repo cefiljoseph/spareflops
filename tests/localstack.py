@@ -4,7 +4,7 @@
 * Creates the `anon` and `authenticated` roles Supabase has, then applies
   supabase/migrations/0001_init.sql unchanged.
 * Serves POST /rest/v1/rpc/<fn> with a JSON body, like PostgREST: each call runs
-  as the `anon` role, so table/function grants are exercised exactly as on Supabase.
+  as the `anon` role with `request.headers` set, so table/function grants are exercised exactly as on Supabase.
 
 Run by hand:  python3 tests/localstack.py      (prints SPAREFLOPS_URL to export)
 """
@@ -127,7 +127,8 @@ class RpcShim:
                         raise ValueError("body must be a JSON object")
                 except Exception as e:
                     return self._send(400, {"code": "PGRST102", "message": str(e)})
-                code, body = shim.call(m.group(1), args)
+                headers = {k.lower(): v for k, v in self.headers.items()}
+                code, body = shim.call(m.group(1), args, headers)
                 self._send(code, body)
 
         self.server = ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
@@ -151,7 +152,7 @@ class RpcShim:
             self._sigs[fn] = sig
         return sig
 
-    def call(self, fn: str, args: dict) -> tuple[int, object]:
+    def call(self, fn: str, args: dict, headers: dict | None = None) -> tuple[int, object]:
         with psycopg.connect(self.pg.conninfo()) as conn:
             sig = self._signature(conn, fn)
             if sig is None:
@@ -175,6 +176,9 @@ class RpcShim:
                 values.append(v)
             try:
                 with conn.transaction():
+                    # PostgREST exposes the request headers to SQL as a JSON GUC.
+                    conn.execute("select set_config('request.headers', %s, true)",
+                                 (json.dumps(headers or {}),))
                     conn.execute("set local role anon")
                     row = conn.execute(f"select public.{fn}({', '.join(parts)})", values).fetchone()
                 return 200, row[0]

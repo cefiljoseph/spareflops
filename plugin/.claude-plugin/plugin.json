@@ -1,18 +1,27 @@
 {
   "name": "spareflops",
   "displayName": "SpareFlops",
-  "version": "0.1.0",
-  "description": "Send bulk work from Claude to open-weight models (Llama, Qwen, Mistral, DeepSeek) running on people's spare GPUs. Quote first, spend cap on every job. Test credit only in v1.",
-  "author": { "name": "SpareFlops" },
+  "version": "0.2.0",
+  "description": "Send bulk work from Claude to open-weight models (Llama, Qwen, Mistral, DeepSeek) running on volunteers' spare GPUs. Free and open source; fair-use limits apply. No key needed: an account is created on first use.",
+  "author": {
+    "name": "SpareFlops"
+  },
   "license": "MIT",
-  "keywords": ["gpu", "inference", "open-weight", "marketplace", "mcp"],
+  "keywords": [
+    "gpu",
+    "inference",
+    "open-weight",
+    "open-source",
+    "free",
+    "mcp"
+  ],
   "userConfig": {
     "api_key": {
       "type": "string",
-      "title": "SpareFlops account key",
-      "description": "Your account key (starts with sfb_). Get one on the SpareFlops website or with `spareflops init --new-account NAME`.",
+      "title": "SpareFlops account key (optional)",
+      "description": "Leave empty and an account is created on first use and saved in ~/.spareflops/config.json. Or paste an existing key (sfb_...) from the website's Account page.",
       "sensitive": true,
-      "required": true
+      "required": false
     }
   }
 }

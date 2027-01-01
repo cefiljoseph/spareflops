@@ -56,17 +56,11 @@ def make_account(rpc, name="t"):
     return rpc.call("create_account", p_display_name=name)
 
 
-def make_node(rpc, api_key, market="gpu", model="llama-3.1-8b", price_in=200_000, price_out=600_000,
-              price_hour=None, backend="mock"):
-    n = rpc.call("register_node", p_api_key=api_key, p_name="n", p_hardware="RTX 4090 24GB",
+def make_node(rpc, api_key, market="gpu", model="llama-3.1-8b", backend="mock", tps=50.0, name="n"):
+    n = rpc.call("register_node", p_api_key=api_key, p_name=name, p_hardware="RTX 4090 24GB",
                  p_region="IN", p_os="Linux", p_backend=backend, p_sandbox_verified=True,
-                 p_measured_tps=50.0)
-    if market == "gpu":
-        o = rpc.call("set_offer", p_node_key=n["node_key"], p_market="gpu", p_model=model,
-                     p_price_in_micro=price_in, p_price_out_micro=price_out)
-    else:
-        o = rpc.call("set_offer", p_node_key=n["node_key"], p_market="ram", p_model=model,
-                     p_price_hour_micro=price_hour)
+                 p_measured_tps=tps)
+    o = rpc.call("set_offer", p_node_key=n["node_key"], p_market=market, p_model=model)
     rpc.call("heartbeat", p_node_key=n["node_key"], p_status="online")
     return n, o
 
@@ -76,3 +70,21 @@ def expect_error(code, fn, *a, **k):
         fn(*a, **k)
     assert ei.value.message == code, f"expected {code}, got {ei.value.message} ({ei.value.hint})"
     return ei.value
+
+
+MONEY_WORDS = ("micro", "price", "cost", "balance", "fee", "earn", "credit", "wallet", "usd", "inr",
+               "pay", "charge", "refund", "hold")
+
+
+def assert_no_money(obj, path="$"):
+    """No key anywhere in an RPC or tool payload may be about money."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            low = k.lower()
+            assert not any(w in low for w in MONEY_WORDS), f"money field {path}.{k}"
+            assert_no_money(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            assert_no_money(v, f"{path}[{i}]")
+    elif isinstance(obj, str):
+        assert "$" not in obj and "₹" not in obj, f"currency in {path}: {obj[:80]}"

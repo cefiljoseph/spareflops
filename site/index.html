@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SpareFlops: rent idle GPUs by the token</title>
-<meta name="description" content="A marketplace for idle compute. Run open models such as Llama, Qwen, Mistral and DeepSeek on other people's spare GPUs, paid per token, or rent big-memory machines by the hour. Test phase: test credit only.">
+<title>SpareFlops: free open models on people's spare GPUs</title>
+<meta name="description" content="A free, open-source network where people share spare GPU and RAM time and anyone can run open models such as Llama, Qwen, Mistral and DeepSeek. No sign-up needed to try it.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='9' height='9'/%3E%3Crect x='11' width='9' height='9'/%3E%3Crect y='11' width='9' height='9'/%3E%3Crect x='11.75' y='11.75' width='7.5' height='7.5' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
 <style>
-/* Rate card: paper, ink, concrete. Yellow marks only the main action and the cheapest price. */
+/* Rate card: paper, ink, concrete. Yellow marks only the main action. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121211);--ink:light-dark(#000,#f4f4f0);--con:light-dark(#e7e7e2,#1f1f1d);--gra:light-dark(#55554f,#a3a39c);--rule:light-dark(#bebeb7,#3a3a36);--hov:light-dark(#f3f3ef,#1a1a18);--y:#ffe600;--ok:light-dark(#2e7a4e,#5fb985);--warn:light-dark(#9a5c00,#e0a040);--bad:light-dark(#b3261e,#ff8a80);--ease:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 100;overflow-x:clip}
@@ -24,30 +24,24 @@ button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums;font-variation-settings:"wdth" 87;font-weight:600}
 .note{font-size:14px;color:var(--gra)}
-.inr{font-weight:400;color:var(--gra);font-size:.86em;white-space:nowrap}
 .scroll{overflow-x:auto}
-code,kbd,.cmd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity!important}}
 
-/* header */
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
 header.top .w{display:flex;align-items:center;gap:20px;height:64px}
 .brand{display:flex;align-items:center;gap:9px;text-decoration:none;font-weight:700;font-size:20px;font-variation-settings:"wdth" 87;letter-spacing:-.02em;flex:none}
 nav{display:flex;flex:1;overflow-x:auto;scrollbar-width:none;gap:2px;height:100%}
-nav a{flex:none;display:flex;align-items:center;gap:5px;padding:0 12px;text-decoration:none;color:var(--gra);white-space:nowrap;border-bottom:2px solid transparent}
+nav a{flex:none;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:var(--gra);white-space:nowrap;border-bottom:2px solid transparent}
 nav a.on{color:var(--ink);border-bottom-color:var(--ink)}
-.acct{flex:none;font-size:15px;display:flex;align-items:center;gap:8px;text-decoration:none;border:1px solid var(--ink);padding:0 12px;min-height:40px}
-.acct .note{font-size:13px}
-@media(max-width:760px){header.top .w{height:auto;flex-wrap:wrap;gap:0 12px;padding-top:8px}nav{order:3;flex-basis:100%;height:44px;margin:0 -12px}.acct{margin-left:auto}}
+.gh{flex:none;font-size:15px;text-decoration:none;border:1px solid var(--ink);padding:0 12px;min-height:40px;display:flex;align-items:center}
+@media(max-width:760px){header.top .w{height:auto;flex-wrap:wrap;gap:0 12px;padding-top:8px}nav{order:3;flex-basis:100%;height:44px;margin:0 -12px}.gh{margin-left:auto}}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;text-decoration:none;font-weight:600;border:1px solid var(--ink);background:none;transition:transform 160ms var(--ease)}
 .btn.p{background:var(--y);color:#000;border-color:#000}
 .btn.s{min-height:40px;padding:0 14px;font-weight:500;font-size:15px}
-@media(hover:hover) and (pointer:fine){.btn.p:hover{background:#f5dc00}.btn:not(.p):hover,.act button:hover,.act a:hover{background:var(--hov)}}
-.cta{display:flex;gap:10px;flex-wrap:wrap}
-.testbar{background:var(--con);font-size:14px;padding:8px 0}
-.testbar .w{display:block}
-@media(max-width:600px){.testbar{font-size:13px;padding:6px 0}.wide-only{display:none}}
+@media(hover:hover) and (pointer:fine){.btn.p:hover:not(:disabled){background:#f5dc00}.btn:not(.p):hover,.act button:hover{background:var(--hov)}}
+.cta{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.linkbtn{background:none;border:0;padding:0;min-height:0;text-decoration:underline;text-underline-offset:3px;color:inherit;font-size:inherit;cursor:pointer}
 
 /* tables */
 .seg{display:flex;border:1px solid var(--ink);width:max-content;max-width:100%}
@@ -61,17 +55,14 @@ td{padding:13px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
 td .s{display:block;font-size:14px;color:var(--gra);font-weight:400;font-variation-settings:"wdth" 100}
 td.c{font-variation-settings:"wdth" 87}
 @media(hover:hover) and (pointer:fine){tbody tr:hover{background:var(--hov)}}
-.mark{background:var(--y);color:#000;padding:1px 5px;margin:-1px -5px}
 .tag{font-size:13px;color:var(--gra);border:1px solid var(--rule);padding:0 5px;margin-left:6px;white-space:nowrap;font-weight:400;display:inline-block;line-height:1.5}
 .tag.ink{border-color:var(--ink);color:var(--ink)}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
-.act button,.act a{background:none;border:1px solid var(--ink);padding:0 14px;min-height:40px;font-size:15px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
-.sk td{height:62px}.sk td::after{content:"";display:block;height:12px;width:60%;background:var(--con)}
+.act button{background:none;border:1px solid var(--ink);padding:0 14px;min-height:40px;font-size:15px;white-space:nowrap}
+.sk td{height:60px}.sk td::after{content:"";display:block;height:12px;width:60%;background:var(--con)}
 .emp td{padding:28px 10px}
 .emp b{display:block;font-weight:600;font-size:19px;margin-bottom:4px}
 .emp p{margin:0 0 14px;color:var(--gra);max-width:62ch}
-.sheet-f{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:12px 0;font-size:14px;color:var(--gra);align-items:center}
-.linkbtn{background:none;border:0;padding:0;min-height:0;text-decoration:underline;text-underline-offset:3px;color:inherit;font-size:inherit}
 @media(max-width:760px){
  table.mt thead{display:none}
  table.mt tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--rule)}
@@ -85,12 +76,43 @@ td.c{font-variation-settings:"wdth" 87}
  table.mt tr.emp td{display:block;padding:20px 0}
 }
 
-/* home */
-.hero{padding:72px 0 0}
-.hero h1{font-size:clamp(40px,6.2vw,76px);max-width:17ch}
-.hero .sub{font-size:19px;color:var(--gra);max-width:58ch;margin:22px 0 28px}
-.sheet{margin-top:56px;border-top:2px solid var(--ink)}
-.sheet-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+/* fields */
+label.f{display:grid;gap:6px;font-size:14px;color:var(--gra)}
+input:not([type=checkbox]),select,textarea{min-height:46px;padding:0 12px;font-size:16px;background:var(--bg);border:1px solid var(--rule);border-radius:0;width:100%}
+textarea{padding:12px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+.err{color:var(--bad);font-size:15px;margin:0}
+.err:empty{display:none}
+.inf{border-left:2px solid var(--ink);padding:4px 0 4px 14px;font-size:15px;margin:0}
+.stack{display:grid;gap:16px}
+.codeline{display:flex;align-items:stretch;border:1px solid var(--rule);margin:8px 0 2px;max-width:100%;background:var(--bg)}
+.codeline code{flex:1;padding:10px 12px;overflow-x:auto;white-space:nowrap;font-size:14px;line-height:1.6;align-self:center}
+.codeline button{background:none;border:0;border-left:1px solid var(--rule);padding:0 14px;font-size:14px;min-height:42px;flex:none}
+
+/* home hero + try box */
+.hero{padding:48px 0 0}
+.hgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
+.hero h1{font-size:clamp(36px,4.8vw,64px);max-width:14ch}
+.hero .sub{font-size:18px;color:var(--gra);max-width:46ch;margin:18px 0 20px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin:18px 0 0}
+.stats b{font-weight:600}
+.try{border:2px solid var(--ink);padding:18px;display:grid;gap:14px;background:var(--bg)}
+.try h2{font-size:24px}
+.try textarea{min-height:104px}
+.tryrow{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.tryrow label{flex:1 1 14em}
+.tryrow .btn{min-width:9ch}
+.notice{font-size:14px;border-left:2px solid var(--ink);padding:2px 0 2px 12px;margin:0}
+.notice b{font-weight:600}
+.reply{border-top:1px solid var(--ink);padding-top:12px;display:grid;gap:8px}
+.reply pre{margin:0;max-height:14lh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:16px;padding-left:14px;border-left:2px solid var(--ink)}
+.reply .meta{font-size:14px;color:var(--gra);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.reasons{display:flex;flex-wrap:wrap;gap:8px}
+.reasons button{background:none;border:1px solid var(--rule);min-height:36px;padding:0 10px;font-size:14px}
+.empt{display:grid;gap:10px}
+.empt b{font-size:19px;font-weight:600}
+@media(max-width:900px){.hgrid{grid-template-columns:1fr;gap:24px}.hero{padding-top:28px}.hero .sub{margin:12px 0 0;font-size:17px}.hero .cta,.stats{display:none}.try{padding:14px}}
+
 .band{padding:96px 0 0;scroll-margin-top:72px}
 .band h2{font-size:clamp(30px,3.8vw,44px);max-width:24ch}
 .band .lead{color:var(--gra);max-width:62ch;margin:14px 0 0}
@@ -103,21 +125,16 @@ ol.seq>li{counter-increment:n;display:grid;grid-template-columns:2.2em minmax(0,
 ol.seq>li::before{content:counter(n);font-weight:700;font-variation-settings:"wdth" 72;font-size:22px;line-height:1.1}
 ol.seq b{font-weight:600;display:block}
 ol.seq span.d{color:var(--gra);font-size:16px;display:block}
-.cmp2 th{font-size:15px}
-.cmp2 td:first-child{color:var(--gra);width:24%}
-.cmp2 td+td{border-left:1px solid var(--rule)}
 dl.facts{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);margin:36px 0 0;border-top:1px solid var(--ink)}
 dl.facts dt,dl.facts dd{padding:16px 0;border-bottom:1px solid var(--rule);margin:0}
 dl.facts dt{font-weight:600;padding-right:20px}
 dl.facts dd{color:var(--gra)}
 dl.facts dd b{color:var(--ink);font-weight:600}
+.limits{margin:10px 0 0;padding:0;list-style:none}
+.limits li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dotted var(--rule)}
+.limits li span:last-child{color:var(--ink)}
 .claude{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;margin-top:36px;align-items:start}
-.chat{border-top:2px solid var(--ink);padding-top:6px}
-.chat p{margin:0;padding:14px 0;border-bottom:1px solid var(--rule);font-size:16px}
-.chat p b{display:block;font-size:14px;font-weight:600;color:var(--gra)}
-.codeline{display:flex;align-items:stretch;border:1px solid var(--rule);margin:8px 0 2px;max-width:100%}
-.codeline code{flex:1;padding:10px 12px;overflow-x:auto;white-space:nowrap;font-size:14px;line-height:1.6;align-self:center}
-.codeline button{background:none;border:0;border-left:1px solid var(--rule);padding:0 14px;font-size:14px;min-height:42px;flex:none}
+.claude h3{font-size:24px;margin-bottom:12px}
 .faq{margin-top:28px;border-top:1px solid var(--ink);max-width:880px}
 .faq details{border-bottom:1px solid var(--rule)}
 .faq summary{cursor:pointer;padding:18px 0;font-size:19px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center}
@@ -128,7 +145,7 @@ dl.facts dd b{color:var(--ink);font-weight:600}
 .close{padding:96px 0;margin-top:96px;background:var(--con)}
 .close .w{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
 .close h2{font-size:clamp(30px,3.8vw,44px);max-width:20ch}
-@media(max-width:860px){.cols,.claude{grid-template-columns:1fr}.claude{gap:32px}.cols>div+div{border-left:0;padding-left:0;margin-top:24px}dl.facts{grid-template-columns:1fr}dl.facts dt{border-bottom:0;padding-bottom:0}}
+@media(max-width:860px){.cols,.claude{grid-template-columns:1fr}.claude{gap:40px}.cols>div+div{border-left:0;padding-left:0;margin-top:24px}dl.facts{grid-template-columns:1fr}dl.facts dt{border-bottom:0;padding-bottom:0}}
 
 /* inner pages */
 .mh{padding:56px 0 8px}
@@ -136,87 +153,41 @@ dl.facts dd b{color:var(--ink);font-weight:600}
 .mh p{color:var(--gra);margin:12px 0 0;max-width:64ch}
 .mh .line{margin-top:18px;font-size:16px;color:var(--ink)}
 .tools{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:24px 0 10px;border-bottom:1px solid var(--ink)}
-.tools .sp{flex:1}
-label.f{display:grid;gap:6px;font-size:14px;color:var(--gra)}
-input:not([type=checkbox]):not([type=range]),select,textarea{min-height:46px;padding:0 12px;font-size:16px;background:var(--bg);border:1px solid var(--rule);border-radius:0;width:100%}
-textarea{padding:12px;min-height:120px;resize:vertical;line-height:1.5}
-input:focus,select:focus,textarea:focus{border-color:var(--ink)}
-input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink);flex:none;margin:2px 0 0}
-.tools select{width:auto;min-width:14em}
 .page{padding-bottom:96px}
-.inf{border-left:2px solid var(--ink);padding:4px 0 4px 14px;font-size:15px;margin:0}
-.err{color:var(--bad);font-size:15px;margin:0}
-.err:empty{display:none}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
-form,.stack{display:grid;gap:16px}
-
-/* RAM */
-.rgrid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:40px;align-items:start}
-.panel{border-top:2px solid var(--ink);padding-top:16px;position:sticky;top:88px}
-.panel h2{font-size:24px;margin-bottom:8px}
-.chips{display:flex;flex-wrap:wrap;border:1px solid var(--ink);width:max-content;max-width:100%}
-.chips button{background:none;border:0;padding:0 14px;min-height:42px}
-.chips button+button{border-left:1px solid var(--rule)}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.total{font-size:40px;margin:18px 0 2px;line-height:1}
-.confirm{border:1px solid var(--ink);padding:14px;font-size:15px}
-@media(max-width:900px){.rgrid{grid-template-columns:1fr}.panel{position:static}}
-
-/* node */
-.ngrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;margin-top:28px;align-items:start}
-.steps>li{padding:18px 0}
-.steps .d{margin-bottom:4px}
-pre.term{margin:12px 0 0;padding:14px;background:var(--con);overflow-x:auto;font-size:13.5px;line-height:1.6}
-.est{border-top:2px solid var(--ink);padding-top:16px}
-.est .big{font-size:48px;line-height:1;margin:6px 0 4px}
-.est dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:16px 0 0}
-.est dt,.est dd{padding:9px 0;border-bottom:1px solid var(--rule);margin:0;font-size:15px}
-.est dd{text-align:right}
-.est ul{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--gra)}
-.est ul li{margin:3px 0}
-@media(max-width:900px){.ngrid{grid-template-columns:1fr;gap:40px}}
-
-/* account */
-.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:28px}
-.sum div{padding:16px 16px 16px 0;border-bottom:1px solid var(--rule)}
-.sum b{display:block;font-size:30px;line-height:1.1}
-.keybox{border:2px solid var(--ink);padding:18px;display:grid;gap:10px;max-width:720px}
-.keybox h2{font-size:24px}
-.agrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;margin-top:28px;align-items:start}
+.ngrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:56px;margin-top:28px;align-items:start}
+.side{border-top:2px solid var(--ink);padding-top:16px}
+.side h2{font-size:24px;margin-bottom:10px}
+.side ul{margin:0;padding-left:18px;color:var(--gra);font-size:15px}
+.side li{margin:6px 0}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:28px}
+.tiles div{padding:16px 16px 16px 0;border-bottom:1px solid var(--rule)}
+.tiles b{display:block;font-size:30px;line-height:1.1}
+.bar{height:8px;background:var(--con);margin-top:8px;max-width:16em}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar i.hi{background:var(--warn)}
 h2.sec{font-size:26px;margin:48px 0 14px}
+.rkm{display:none}
+@media(max-width:760px){table.mt td.rk{display:none}.rkm{display:inline}}
 .empty{padding:20px 0;color:var(--gra);border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);margin:0}
-@media(max-width:760px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.agrid{grid-template-columns:1fr;gap:36px}}
+@media(max-width:900px){.ngrid{grid-template-columns:1fr;gap:40px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* footer */
 footer.site{border-top:1px solid var(--ink);padding:40px 0 56px;font-size:15px}
 footer.site .w{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:28px}
 footer.site h3{font-size:15px;font-weight:600;font-variation-settings:"wdth" 100;letter-spacing:0;margin-bottom:8px}
 footer.site a:not(.brand){display:block;color:var(--gra);text-decoration:none;padding:4px 0}
-@media(hover:hover){footer.site a:hover{color:var(--ink);text-decoration:underline}}
+@media(hover:hover){footer.site a:not(.brand):hover{color:var(--ink);text-decoration:underline}}
 @media(max-width:700px){footer.site .w{grid-template-columns:repeat(2,minmax(0,1fr))}footer.site .w>div:first-child{grid-column:1/-1}}
 
-/* job dialog */
-dialog{border:1px solid var(--ink);padding:0;max-width:760px;width:calc(100% - 24px);max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);opacity:1;transform:none;transition:opacity 250ms var(--ease),transform 250ms var(--ease),overlay 250ms allow-discrete,display 250ms allow-discrete}
+dialog{border:1px solid var(--ink);padding:0;max-width:720px;width:calc(100% - 24px);max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);opacity:1;transform:none;transition:opacity 250ms var(--ease),transform 250ms var(--ease),overlay 250ms allow-discrete,display 250ms allow-discrete}
 dialog:not([open]){opacity:0;transform:scale(.96);transition-duration:200ms}
 @starting-style{dialog[open]{opacity:0;transform:scale(.96)}}
 dialog::backdrop{background:rgb(0 0 0/.45);transition:opacity 250ms var(--ease),overlay 250ms allow-discrete,display 250ms allow-discrete}
 @starting-style{dialog[open]::backdrop{opacity:0}}
-.dg-h{display:flex;justify-content:space-between;gap:12px;align-items:start;padding:20px 20px 16px;border-bottom:1px solid var(--rule)}
-.dg-h h2{font-size:26px}
+.dg-h{display:flex;justify-content:space-between;gap:12px;align-items:start;padding:18px 20px 14px;border-bottom:1px solid var(--rule)}
+.dg-h h2{font-size:24px}
 .dg-h button{background:none;border:0;width:44px;display:grid;place-items:center;flex:none}
-.dg-b{padding:18px 20px 22px;display:grid;gap:16px}
-.qt{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);border-top:1px solid var(--ink);margin:0}
-.qt dt,.qt dd{margin:0;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px}
-.qt dt{color:var(--gra);padding-right:12px}
-.warnbox{border:2px solid var(--ink);padding:14px;font-size:15px;display:grid;gap:10px}
-.warnbox b{font-weight:650}
-#out{max-height:16lh;overflow:auto;padding:12px 0 12px 14px;border-left:2px solid var(--ink);white-space:pre-wrap;font-size:16px;margin:0;overflow-wrap:anywhere}
-.meter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule)}
-.meter div{padding:10px 8px 0 0;font-size:14px;color:var(--gra)}
-.meter b{display:block;font-size:20px;color:var(--ink)}
-@media(max-width:560px){.meter{grid-template-columns:repeat(2,minmax(0,1fr))}.qt{grid-template-columns:minmax(0,7.5em) minmax(0,1fr)}}
+.dg-b{padding:16px 20px 20px}
+.dg-b .try{border:0;padding:0}
 @media (prefers-reduced-motion:reduce){dialog,dialog:not([open]){transform:none}}
 </style>
 </head>
@@ -229,110 +200,83 @@ dialog::backdrop{background:rgb(0 0 0/.45);transition:opacity 250ms var(--ease),
   </a>
   <nav aria-label="Main">
     <a href="#home" data-v="home">Home</a>
-    <a href="#gpu" data-v="gpu">Rent a GPU</a>
-    <a href="#ram" data-v="ram">RAM <span class="note">beta</span></a>
-    <a href="#node" data-v="node">Run a node</a>
+    <a href="#use" data-v="use">Use it</a>
+    <a href="#share" data-v="share">Share your GPU</a>
+    <a href="#contributors" data-v="contributors">Contributors</a>
     <a href="#account" data-v="account">Account</a>
   </nav>
-  <a class="acct" href="#account" id="hdr-acct">Create account</a>
+  <a class="gh" href="https://github.com/cefiljoseph/spareflops">GitHub</a>
 </div></header>
-<div class="testbar"><div class="w"><b style="font-weight:600">Test phase.</b> <span>Every account gets $5 of test credit. No real money moves<span class="wide-only">, and test earnings are never paid out</span>.</span></div></div>
-<noscript><div class="w"><p class="inf" style="margin-top:20px">This site needs JavaScript to load offers and run jobs.</p></div></noscript>
+<noscript><div class="w"><p class="inf" style="margin-top:20px">This site needs JavaScript to list machines and run prompts.</p></div></noscript>
 
 <!-- ================= HOME ================= -->
 <main id="v-home">
-  <section class="hero"><div class="w">
-    <h1>Run open models on someone's idle GPU, paid by the token.</h1>
-    <p class="sub">People run the SpareFlops node on hardware they own. You send prompts to Llama, Qwen, Mistral or DeepSeek on it, from this site or from Claude, and the owner keeps 90% of what you pay.</p>
-    <div class="cta"><a class="btn p" href="#gpu">Browse GPU offers</a><a class="btn" href="#node">Run a node</a><a class="btn" href="#claude">Use it from Claude</a></div>
-
-    <div class="sheet">
-      <div class="sheet-h">
-        <h2 style="font-size:22px">Online now</h2>
-        <div class="seg" role="tablist" aria-label="Market">
-          <button type="button" role="tab" id="hs-gpu" aria-selected="true">GPU, per 1M tokens</button>
-          <button type="button" role="tab" id="hs-ram" aria-selected="false">RAM beta, per hour</button>
-        </div>
-      </div>
-      <div class="scroll"><table class="mt" id="h-table"></table></div>
-      <div class="sheet-f"><span id="h-status" aria-live="polite">Loading offers</span><a href="#gpu" id="h-all">See every GPU offer</a></div>
+  <section class="hero"><div class="w hgrid">
+    <div>
+      <h1>Free open models, running on people's spare GPUs.</h1>
+      <p class="sub">Volunteers share idle hardware. You run Llama, Qwen, Mistral or DeepSeek on it, here or from Claude. Free and open source, no sign-up.</p>
+      <div class="cta"><a class="btn" href="#share">Share your GPU</a><a class="btn" href="#claude">Use it from Claude</a></div>
+      <p class="stats" id="h-stats" aria-live="polite"></p>
     </div>
-  </div></section>
-
-  <section class="band" id="claude"><div class="w">
-    <h2>Use it from Claude</h2>
-    <p class="lead">Claude can send bulk, low-stakes text work to an open model here, from claude.ai on the web, desktop or phone, or from Claude Code. Claude quotes first, shows you the maximum cost and who can read the prompt, and runs nothing until you say yes.</p>
-    <div class="claude">
-      <ol class="seq">
-        <li><div><b>Create an account and copy your key</b><span class="d">It starts with <code>sfb_</code> and comes with $5 of test credit. <a href="#account">Create an account</a>.</span></div></li>
-        <li><div><b>In claude.ai: add the connector</b><span class="d">In Claude, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste this address. Claude then sends you to SpareFlops to allow access. It works on the web, the desktop app and the phone app.</span>
-          <div class="codeline"><code>https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp</code><button type="button" data-copy="https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp">Copy</button></div></div></li>
-        <li><div><b>In Claude Code: add the plugin</b><span class="d">Claude Code asks for your key once and keeps it in its credential store.</span>
-          <div class="codeline"><code>/plugin marketplace add cefiljoseph/spareflops</code><button type="button" data-copy="/plugin marketplace add cefiljoseph/spareflops">Copy</button></div>
-          <div class="codeline"><code>/plugin install spareflops@spareflops</code><button type="button" data-copy="/plugin install spareflops@spareflops">Copy</button></div>
-        </div></li>
-        <li><div><b>Ask for the work in plain words</b><span class="d">For example: "Summarise these 40 support tickets with a cheap open model." Or check offers with <code>/spareflops:offers</code> and your balance with <code>/spareflops:wallet</code>.</span></div></li>
-      </ol>
-      <div class="chat" aria-label="Example conversation">
-        <p><b>You</b>Summarise these 40 support tickets with a cheap open model.</p>
-        <p><b>Claude</b>The cheapest online offer is Qwen 2.5 14B on an RTX 4090 in India. All 40 tickets come to at most $0.0031. Two parties can read these prompts: the seller's machine and SpareFlops' server. Leave out anything with customer data you can't share. Run it?</p>
-        <p><b>You</b>Yes.</p>
-        <p><b>Claude</b>Done. 40 summaries below, from Qwen 2.5 14B on the seller's RTX 4090. Cost $0.0024 of your $0.0031 cap.</p>
-        <p class="note" style="border:0">Example of how a session goes; prices depend on who is online.</p>
-      </div>
-    </div>
+    <div id="try-home"></div>
   </div></section>
 
   <section class="band"><div class="w">
     <h2>How it works</h2>
     <div class="cols">
-      <div><h3>Renting</h3><ol class="seq">
-        <li><div><b>Create an account</b><span class="d">You get a key and $5 of test credit. No card, no subscription.</span></div></li>
-        <li><div><b>Get a quote</b><span class="d">Pick a model. We name the cheapest online machine and the most the job can cost.</span></div></li>
-        <li><div><b>Run the job</b><span class="d">The cost is held from your balance, and the unused part comes back when the job finishes. If the job fails, you're not charged.</span></div></li>
+      <div><h3>Using it</h3><ol class="seq">
+        <li><div><b>Type a prompt and press Run</b><span class="d">No sign-up. The first time, this browser gets an anonymous account key.</span></div></li>
+        <li><div><b>It goes to a volunteer's machine</b><span class="d">We pick the fastest, least busy machine online for the model you chose.</span></div></li>
+        <li><div><b>You get the reply</b><span class="d">With the model, the machine and how long it took. Report anything harmful in one click.</span></div></li>
       </ol></div>
-      <div><h3>Selling</h3><ol class="seq">
-        <li><div><b>Install the node</b><span class="d">One <code>pip install</code>, then link it with your account key.</span></div></li>
-        <li><div><b>Run the check</b><span class="d"><code>spareflops check</code> tests the sandbox and measures your speed. Offers only come from checked machines.</span></div></li>
-        <li><div><b>Set prices and start</b><span class="d">You keep 90% of each job and can pause at any time.</span></div></li>
+      <div><h3>Sharing a GPU</h3><ol class="seq">
+        <li><div><b>Install the node</b><span class="d">One <code>pip install</code>. Python 3.10 or newer.</span></div></li>
+        <li><div><b>Run one command</b><span class="d"><code>spareflops start --model llama-3.1-8b</code> sets everything up, checks the sandbox and goes online.</span></div></li>
+        <li><div><b>Stop whenever you like</b><span class="d">Ctrl-C or <code>spareflops pause</code>. Your machine appears on the contributors list.</span></div></li>
       </ol></div>
     </div>
   </div></section>
 
-  <section class="band"><div class="w">
-    <h2>Two markets, priced differently</h2>
-    <p class="lead">A GPU serves one model fast and is paid per token. A big-memory machine runs very large models on its CPU and is reserved by the hour.</p>
-    <div class="scroll" style="margin-top:28px"><table class="cmp2">
-      <thead><tr><th></th><th>GPU market</th><th>RAM market, beta</th></tr></thead>
-      <tbody>
-        <tr><td>You pay</td><td>Per million tokens, input and output priced separately</td><td>Per hour, 1-hour minimum, paid upfront</td></tr>
-        <tr><td>Good for</td><td>Summaries, tagging, extraction, evals, chat</td><td>70B-class models on CPU, long documents, slow batch jobs</td></tr>
-        <tr><td>Models</td><td>Mistral Small 24B, DeepSeek R1 Distill 32B, Llama 3.3 70B, Qwen 2.5 14B, Llama 3.1 8B</td><td>Llama 3.3 70B, Qwen 2.5 72B, DeepSeek R1 Distill 70B</td></tr>
-        <tr><td>Online now</td><td class="num" id="c-gpu">–</td><td class="num" id="c-ram">–</td></tr>
-        <tr><td></td><td class="act"><a href="#gpu">Browse GPUs</a></td><td class="act"><a href="#ram">Browse RAM machines</a></td></tr>
-      </tbody>
-    </table></div>
-  </div></section>
-
-  <section class="band" id="fees"><div class="w">
-    <h2>Fees</h2>
-    <dl class="facts">
-      <dt>Platform fee</dt><dd><b>10%</b> of each job. The seller gets the other 90%.</dd>
-      <dt>Minimum charge</dt><dd><b>$0.001</b> per GPU job, shown in every quote. RAM is reserved for at least 1 hour.</dd>
-      <dt>Listing fee</dt><dd>None.</dd>
-      <dt>Money in the test phase</dt><dd>Each account gets <b>$5 of test credit</b> once. It can't be topped up or withdrawn, and test earnings are never paid out.</dd>
-      <dt>Rupees</dt><dd>Prices are set in US dollars. The ≈ ₹ figures use ₹85.5 to the dollar, the rate on 31 December 2026, and are approximate.</dd>
-    </dl>
+  <section class="band" id="claude"><div class="w">
+    <h2>Use it from Claude</h2>
+    <p class="lead">Claude can send bulk, low-stakes text work, such as summaries, tagging and extraction, to an open model here. It tells you who can read the prompt before the first job and names the model and machine in its answer.</p>
+    <div class="claude">
+      <div>
+        <h3>claude.ai, desktop and phone</h3>
+        <ol class="seq">
+          <li><div><b>Add a custom connector</b><span class="d">In Claude, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste this address.</span>
+            <div class="codeline"><code>https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp</code><button type="button" data-copy="https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp">Copy</button></div></div></li>
+          <li><div><b>Press Connect</b><span class="d">Claude opens a SpareFlops page. There's no key to copy: it uses this browser's account, or makes one.</span></div></li>
+        </ol>
+      </div>
+      <div>
+        <h3>Claude Code</h3>
+        <ol class="seq">
+          <li><div><b>Add the plugin</b>
+            <div class="codeline"><code>/plugin marketplace add cefiljoseph/spareflops</code><button type="button" data-copy="/plugin marketplace add cefiljoseph/spareflops">Copy</button></div>
+            <div class="codeline"><code>/plugin install spareflops@spareflops</code><button type="button" data-copy="/plugin install spareflops@spareflops">Copy</button></div></div></li>
+          <li><div><b>Ask in plain words</b><span class="d">For example: "Tag these 200 support tickets with an open model on SpareFlops." An account is made on first use.</span></div></li>
+        </ol>
+      </div>
+    </div>
   </div></section>
 
   <section class="band" id="protect"><div class="w">
     <h2>What protects you</h2>
     <dl class="facts">
-      <dt>Who can read a prompt</dt><dd id="warn-home">Two parties can read this prompt: the seller's machine that runs it, and SpareFlops' server that passes it along. Prompts are deleted once the job is settled. Don't send passwords, keys or private data.</dd>
-      <dt>Sandboxed jobs</dt><dd>A job is a prompt, never code. On Linux, the node runs the model with no network and no view of the seller's home folder, and <code>spareflops check</code> proves it. Nodes on macOS and Windows are labelled "sandbox not verified".</dd>
-      <dt>Measured, not claimed</dt><dd>Speed comes from the node's own check. A machine counts as online only if it checked in within the last 90 seconds. Canary prompts with known answers are counted per node and shown as passed out of total.</dd>
-      <dt>Spend caps</dt><dd>Every job has a cap. A job can never cost more than its quote, and a failed or timed-out job is refunded in full.</dd>
-      <dt>No credit reselling</dt><dd>We don't trade AI subscription limits or API credits. Reselling access to a Claude, ChatGPT or similar account breaks those providers' terms and exposes buyers' prompts. The node refuses any model server that isn't on the seller's own machine.</dd>
+      <dt>Who can read a prompt</dt><dd class="warntext"></dd>
+      <dt>Sandboxed machines</dt><dd>A job is a prompt, never code. On Linux the node runs the model with no network and no view of the owner's home folder, and proves it with a self-test. Machines on macOS and Windows are labelled "sandbox not verified".</dd>
+      <dt>Fair-use limits</dt><dd>It's free, so everyone shares the same limits. They stop one person from using up volunteers' machines.
+        <ul class="limits">
+          <li><span>Jobs per account per day</span><span class="num">200</span></li>
+          <li><span>Prompt characters per account per day</span><span class="num">1,000,000</span></li>
+          <li><span>Longest prompt</span><span class="num">20,000 characters</span></li>
+          <li><span>Longest reply</span><span class="num">2,048 tokens</span></li>
+        </ul></dd>
+      <dt>Reports</dt><dd>Anyone can report a reply. A machine reported by three different people is hidden until the project owner reviews it.</dd>
+      <dt>Measured, not claimed</dt><dd>Speed comes from the node's own check. A machine counts as online only if it checked in within the last 90 seconds.</dd>
+      <dt>No credit reselling</dt><dd>Only hardware people own is shared. The node refuses model servers on other machines, so nobody can pass off a paid Claude, ChatGPT or similar account. Sharing those breaks their terms and exposes your prompts.</dd>
+      <dt>Open source</dt><dd>All the code, including the database rules, is public under the MIT licence. <a href="https://github.com/cefiljoseph/spareflops">Read it on GitHub</a>.</dd>
     </dl>
   </div></section>
 
@@ -342,132 +286,102 @@ dialog::backdrop{background:rgb(0 0 0/.45);transition:opacity 250ms var(--ease),
   </div></section>
 
   <section class="close"><div class="w">
-    <h2>Your GPU is idle most of the night. Put it to work.</h2>
-    <div class="cta"><a class="btn p" href="#node">Run a node</a><a class="btn" href="#gpu">Rent a GPU</a></div>
+    <h2>Your GPU is idle most of the night. Share it.</h2>
+    <div class="cta"><a class="btn p" href="#share">Share your GPU</a><a class="btn" href="https://github.com/cefiljoseph/spareflops">Star it on GitHub</a></div>
   </div></section>
 </main>
 
-<!-- ================= GPU ================= -->
-<main id="v-gpu" hidden><div class="w page">
+<!-- ================= USE IT ================= -->
+<main id="v-use" hidden><div class="w page">
   <div class="mh">
-    <h1>Rent a GPU</h1>
-    <p>Each offer is one person's graphics card serving one open model. You pay per token, with a $0.001 minimum per job, and the owner gets 90%.</p>
-    <p class="line num" id="g-line" aria-live="polite"></p>
+    <h1>Use it</h1>
+    <p>Every machine here belongs to a volunteer and serves one open model. Run on a specific machine, or use the box on the home page to get the fastest one.</p>
+    <p class="line num" id="u-line" aria-live="polite"></p>
   </div>
   <div class="tools">
-    <label class="f">Model<select id="g-m"></select></label>
-    <span class="sp"></span>
-    <button type="button" class="btn p" id="g-new">New job</button>
+    <div class="seg" role="tablist" aria-label="Market">
+      <button type="button" role="tab" id="u-gpu" aria-selected="true">GPU</button>
+      <button type="button" role="tab" id="u-ram" aria-selected="false">RAM beta</button>
+    </div>
   </div>
   <div class="scroll"><table class="mt">
-    <thead><tr><th>Model and machine</th><th class="r">In / 1M</th><th class="r">Out / 1M</th><th class="r">Speed</th><th>Checks</th><th></th></tr></thead>
-    <tbody id="g-rows"></tbody>
+    <thead><tr><th>Model and machine</th><th class="r">Speed</th><th class="r">Queue</th><th>Checks</th><th></th></tr></thead>
+    <tbody id="u-rows"></tbody>
   </table></div>
-  <p class="note">"New job" picks the cheapest online offer for the model you choose, never your own node. Tokens are estimated as characters ÷ 4.</p>
+  <p class="note" id="u-note">GPU machines serve models fast. RAM beta machines run 70B-class models on their CPU: slower, but they fit.</p>
 </div></main>
 
-<!-- ================= RAM ================= -->
-<main id="v-ram" hidden><div class="w page">
+<!-- ================= SHARE ================= -->
+<main id="v-share" hidden><div class="w page">
   <div class="mh">
-    <h1>Rent RAM by the hour <span class="tag ink" style="font-size:16px;vertical-align:middle">beta</span></h1>
-    <p>Machines with lots of memory run 70B-class models on their CPU. Reserve one for whole hours; jobs you send to it during that time cost nothing extra. Renting a whole machine to run your own code is not offered yet.</p>
-    <p class="line num" id="r-line" aria-live="polite"></p>
-  </div>
-  <div class="rgrid">
-    <div>
-      <div class="scroll"><table class="mt">
-        <thead><tr><th>Model and machine</th><th class="r">Per hour</th><th class="r">Speed</th><th>Checks</th><th></th></tr></thead>
-        <tbody id="r-rows"></tbody>
-      </table></div>
-    </div>
-    <aside class="panel" id="rbook" aria-live="polite">
-      <h2>Reserve a machine</h2>
-      <p class="note" id="r-pick" style="margin:0 0 16px">Choose a machine from the list.</p>
-      <div class="note" style="margin-bottom:6px">How long</div>
-      <div class="chips" id="r-hrs"></div>
-      <div class="total num" id="r-total">$0.00</div>
-      <p class="note num" id="r-sub" style="margin:4px 0 16px"></p>
-      <button type="button" class="btn p" id="r-go" disabled style="width:100%">Review reservation</button>
-      <div id="r-step" style="margin-top:12px"></div>
-    </aside>
-  </div>
-</div></main>
-
-<!-- ================= NODE ================= -->
-<main id="v-node" hidden><div class="w page">
-  <div class="mh">
-    <h1>Run a node</h1>
-    <p>The node is a small program that serves one model on your machine and takes jobs from SpareFlops. It only connects out, so you don't need to open ports. Python 3.10 or newer.</p>
+    <h1>Share your GPU</h1>
+    <p>Two commands. The node only connects out, so you don't open any ports, and you can stop it at any time.</p>
   </div>
   <div class="ngrid">
-    <ol class="seq steps">
-      <li><div><b>Install</b><span class="d">From the project's GitHub repository.</span>
+    <ol class="seq">
+      <li><div><b>Install</b>
         <div class="codeline"><code>pip install git+https://github.com/cefiljoseph/spareflops#subdirectory=node</code><button type="button" data-copy="pip install git+https://github.com/cefiljoseph/spareflops#subdirectory=node">Copy</button></div></div></li>
-      <li><div><b>Link it to your account</b><span class="d">Paste the key from your <a href="#account">account page</a>. Without other options the node uses the mock backend, which echoes prompts and is labelled "mock" in the market.</span>
-        <div class="codeline"><code>spareflops init --key sfb_your_key</code><button type="button" data-copy="spareflops init --key " id="cp-init">Copy</button></div>
-        <span class="note">To serve a real model from Ollama on the same machine, add <code>--backend ollama --backend-url http://127.0.0.1:11434 --backend-model llama3.3:70b</code>. Model servers on other machines are refused.</span></div></li>
-      <li><div><b>Run the check</b><span class="d">Tests the sandbox, measures your speed and registers the machine. On macOS and Windows the node runs, but buyers see "sandbox not verified".</span>
-        <div class="codeline"><code>spareflops check</code><button type="button" data-copy="spareflops check">Copy</button></div></div></li>
-      <li><div><b>Set your offer</b><span class="d">One model and your prices. Prices must sit between $0.01 and $20 per 1M tokens, or $0.05 and $5 an hour for RAM.</span>
-        <div class="codeline"><code>spareflops offer --model mistral-small-24b --in 0.10 --out 0.30</code><button type="button" data-copy="spareflops offer --model mistral-small-24b --in 0.10 --out 0.30">Copy</button></div>
-        <div class="codeline"><code>spareflops offer --market ram --model llama-3.3-70b --hour 0.40</code><button type="button" data-copy="spareflops offer --market ram --model llama-3.3-70b --hour 0.40">Copy</button></div></div></li>
-      <li><div><b>Go online</b><span class="d">Your offer shows in the market while this runs. Stop with Ctrl-C, or <code>spareflops pause</code>.</span>
-        <div class="codeline"><code>spareflops start</code><button type="button" data-copy="spareflops start">Copy</button></div>
-        <span class="note">Also: <code>spareflops status</code>, <code>earnings</code>, <code>logs</code> (job ids and token counts, never prompt text) and <code>uninstall</code>.</span></div></li>
+      <li><div><b>Start</b><span class="d">The first time, this makes a contributor account, runs the sandbox and speed check, registers the machine and goes online. It prints each step.</span>
+        <div class="codeline"><code>spareflops start --model llama-3.1-8b</code><button type="button" data-copy="spareflops start --model llama-3.1-8b">Copy</button></div>
+        <span class="note">Without a model server it uses the mock backend, which echoes prompts and is labelled "mock". It's a safe way to try the flow.</span></div></li>
+      <li><div><b>Serve a real model with Ollama</b><span class="d">Install <a href="https://ollama.com">Ollama</a>, pull the model, point the node at it, then start as above. Model servers on other machines are refused.</span>
+        <div class="codeline"><code>ollama pull llama3.1:8b</code><button type="button" data-copy="ollama pull llama3.1:8b">Copy</button></div>
+        <div class="codeline"><code>spareflops init --backend ollama --backend-url http://127.0.0.1:11434 --backend-model llama3.1:8b</code><button type="button" data-copy="spareflops init --backend ollama --backend-url http://127.0.0.1:11434 --backend-model llama3.1:8b">Copy</button></div></div></li>
+      <li><div><b>While it runs</b><span class="d"><code>spareflops status</code> shows whether you're online, <code>stats</code> shows jobs and tokens served, <code>logs</code> lists job ids and token counts (never prompt text), <code>pause</code> stops taking jobs and <code>uninstall</code> removes everything.</span></div></li>
     </ol>
-    <div>
-      <div class="est" id="est">
-        <h2 style="font-size:24px">Will it pay?</h2>
-        <p class="note" style="margin:4px 0 16px">A rough monthly estimate after the 10% fee and electricity. Change the numbers to match your setup.</p>
-        <div class="stack">
-          <div class="two">
-            <label class="f">Graphics card<select id="e-gpu"></select></label>
-            <label class="f">Model<select id="e-mod"></select></label>
-          </div>
-          <div class="two">
-            <label class="f">Input price, $ per 1M<input id="e-pin" type="number" min="0.01" max="20" step="0.01" value="0.10" inputmode="decimal"></label>
-            <label class="f">Output price, $ per 1M<input id="e-pout" type="number" min="0.01" max="20" step="0.01" value="0.30" inputmode="decimal"></label>
-          </div>
-          <div class="two">
-            <label class="f">Hours open a day<input id="e-hrs" type="number" min="1" max="24" value="10" inputmode="numeric"></label>
-            <label class="f">Electricity, ₹ per kWh<input id="e-kwh" type="number" min="0" max="50" step="0.5" value="8" inputmode="decimal"></label>
-          </div>
-          <label class="f"><span>Busy share of open hours: <b class="num" id="e-ul" style="color:var(--ink)">20%</b></span><input id="e-util" type="range" min="5" max="100" step="5" value="20"></label>
-        </div>
-        <div class="note" style="margin-top:20px">Estimated a month, after fee and power</div>
-        <div class="big num" id="e-net">$0</div>
-        <p class="note num" id="e-inr" style="margin:0"></p>
-        <p id="e-verdict" style="margin:10px 0 0;font-size:15px"></p>
-        <dl>
-          <dt>Speed, rough guess</dt><dd class="num" id="e-tps">0</dd>
-          <dt>Busy hours a month</dt><dd class="num" id="e-bh">0</dd>
-          <dt>Your 90% of sales</dt><dd class="num" id="e-rev">$0</dd>
-          <dt>Electricity</dt><dd class="num" id="e-pow">$0</dd>
-        </dl>
-        <ul id="e-ass"></ul>
+    <div class="stack" style="gap:32px">
+      <div class="side">
+        <h2>What you need</h2>
+        <ul>
+          <li>Python 3.10 or newer.</li>
+          <li>Linux for a verified sandbox. macOS and Windows work, labelled "sandbox not verified".</li>
+          <li>For real models, about this much graphics memory at 4-bit: Llama 3.1 8B, 6 GB. Qwen 2.5 14B, 10 GB. Mistral Small 24B, 16 GB. DeepSeek R1 Distill 32B, 20 GB. Llama 3.3 70B, 42 GB.</li>
+          <li>RAM beta: 64 GB or more of system memory to run 70B-class models on the CPU (<code>--market ram</code>).</li>
+        </ul>
       </div>
-      <p class="inf" style="margin-top:28px">In the test phase, buyers pay with test credit, so earnings are test credit too and are never paid out.</p>
+      <div class="side">
+        <h2>What the node can touch</h2>
+        <ul>
+          <li>It sends prompts to the model server on your machine and returns the replies. Nothing else runs.</li>
+          <li>On Linux the model runs with no network and no view of your home folder.</li>
+          <li>It talks only to SpareFlops' server, outbound.</li>
+          <li>It keeps job ids and token counts, never prompt text.</li>
+        </ul>
+      </div>
     </div>
   </div>
+</div></main>
+
+<!-- ================= CONTRIBUTORS ================= -->
+<main id="v-contributors" hidden><div class="w page">
+  <div class="mh">
+    <h1>Contributors</h1>
+    <p>The machines that have served the most jobs. Names are whatever their owners chose; no personal data is shown.</p>
+  </div>
+  <div class="tiles" id="c-tiles"></div>
+  <h2 class="sec">Top machines</h2>
+  <div class="scroll"><table class="mt">
+    <thead><tr><th class="r">#</th><th>Machine</th><th>Hardware</th><th class="r">Jobs served</th><th class="r">Tokens served</th></tr></thead>
+    <tbody id="c-rows"></tbody>
+  </table></div>
 </div></main>
 
 <!-- ================= ACCOUNT ================= -->
 <main id="v-account" hidden><div class="w page">
-  <div class="mh"><h1>Your account</h1><p id="acc-note">Your key works on this site, in the node and in the Claude plugin. It's saved in this browser.</p></div>
+  <div class="mh"><h1>Your account</h1><p>Anonymous and free. The key is saved in this browser and works on this site, in Claude and in the node.</p></div>
   <div id="acc"></div>
 </div></main>
 
 <footer class="site"><div class="w">
-  <div><a class="brand" href="#home" style="color:var(--ink);padding:0;margin-bottom:10px"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="0" y="0" width="9" height="9" fill="currentColor"/><rect x="11" y="0" width="9" height="9" fill="currentColor"/><rect x="0" y="11" width="9" height="9" fill="currentColor"/><rect x="11.75" y="11.75" width="7.5" height="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>spareflops</a>
-    <p class="note" style="margin:0;max-width:44ch">A marketplace for idle GPUs and spare memory. In the test phase, all balances are test credit. Open source under the MIT licence.</p></div>
-  <div><h3>Rent</h3><a href="#gpu">GPU market</a><a href="#ram">RAM market, beta</a><a href="#claude">Use it from Claude</a></div>
-  <div><h3>Sell</h3><a href="#node">Run a node</a><a href="#fees">Fees</a><a href="#account">Your account</a></div>
+  <div><a class="brand" href="#home" style="margin-bottom:10px"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="0" y="0" width="9" height="9" fill="currentColor"/><rect x="11" y="0" width="9" height="9" fill="currentColor"/><rect x="0" y="11" width="9" height="9" fill="currentColor"/><rect x="11.75" y="11.75" width="7.5" height="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>spareflops</a>
+    <p class="note" style="margin:0;max-width:44ch">A free, open-source network for running open models on people's spare hardware. MIT licence.</p></div>
+  <div><h3>Use</h3><a href="#home">Try it now</a><a href="#use">All machines</a><a href="#claude">Use it from Claude</a></div>
+  <div><h3>Share</h3><a href="#share">Share your GPU</a><a href="#contributors">Contributors</a><a href="#account">Your account</a></div>
   <div><h3>About</h3><a href="#protect">What protects you</a><a href="#faq-s">Questions</a><a href="https://github.com/cefiljoseph/spareflops">Source on GitHub</a></div>
 </div></footer>
 
-<!-- ================= JOB DIALOG ================= -->
 <dialog id="dg" aria-labelledby="dg-t">
-  <div class="dg-h"><div><h2 id="dg-t">New job</h2><div class="note" id="dg-s"></div></div><button type="button" id="dg-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
+  <div class="dg-h"><div><h2 id="dg-t">Run on this machine</h2><div class="note" id="dg-s"></div></div><button type="button" id="dg-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
   <div class="dg-b" id="dg-b"></div>
 </dialog>
 
@@ -476,30 +390,23 @@ dialog::backdrop{background:rgb(0 0 0/.45);transition:opacity 250ms var(--ease),
 /* ---------- config ---------- */
 const API="https://mxmcqczkvciotfknrpab.supabase.co/rest/v1/rpc/";
 const PUB="sb_publishable_Ubl1pFNlUXRsuDtKfiREnw_hM--7gvl";
-let INR=85.5;const INR_DATE="31 December 2026";
-const WARNING="Two parties can read this prompt: the seller's machine that runs it, and SpareFlops' server that passes it along. Prompts are deleted once the job is settled. Don't send passwords, keys or private data.";
+const WARNING="Two parties can read your prompt: the volunteer's machine that runs it, and SpareFlops' server that passes it along. Prompts are deleted when the job finishes. Don't send passwords, keys or private data.";
+const SHARE_CMD="spareflops start --model llama-3.1-8b";
+const LIMITS={jobs:200,chars:1000000};
 const MODELS=[
- {id:"llama-3.3-70b",n:"Llama 3.3 70B",b:70,q4:42,m:["gpu","ram"]},
- {id:"qwen-2.5-72b",n:"Qwen 2.5 72B",b:72,q4:44,m:["ram"]},
- {id:"deepseek-r1-70b",n:"DeepSeek R1 Distill 70B",b:70,q4:42,m:["ram"]},
- {id:"deepseek-r1-32b",n:"DeepSeek R1 Distill 32B",b:32,q4:20,m:["gpu"]},
- {id:"mistral-small-24b",n:"Mistral Small 24B",b:24,q4:15,m:["gpu"]},
- {id:"qwen-2.5-14b",n:"Qwen 2.5 14B",b:14,q4:9,m:["gpu"]},
- {id:"llama-3.1-8b",n:"Llama 3.1 8B",b:8,q4:6,m:["gpu"]}
-];
-const GPUS=[
- {n:"RTX 3060 12 GB",v:12,t:55,w:170},{n:"RTX 3090 24 GB",v:24,t:85,w:350},{n:"RTX 4070 Ti Super 16 GB",v:16,t:90,w:285},{n:"RTX 4090 24 GB",v:24,t:120,w:450},
- {n:"2× RTX 3090, 48 GB",v:48,t:80,w:700},{n:"A100 80 GB",v:80,t:140,w:400},{n:"Mac Studio M2 Ultra 192 GB",v:192,t:40,w:200}
+ {id:"llama-3.3-70b",n:"Llama 3.3 70B"},{id:"qwen-2.5-72b",n:"Qwen 2.5 72B"},{id:"deepseek-r1-70b",n:"DeepSeek R1 Distill 70B"},
+ {id:"deepseek-r1-32b",n:"DeepSeek R1 Distill 32B"},{id:"mistral-small-24b",n:"Mistral Small 24B"},{id:"qwen-2.5-14b",n:"Qwen 2.5 14B"},{id:"llama-3.1-8b",n:"Llama 3.1 8B"}
 ];
 const FAQ=[
- ["Can I sell my leftover Claude or ChatGPT credits here?","No. Those plans belong to one person, and their terms forbid sharing or reselling access. Buyers' prompts would also pass through a stranger's account. Only hardware the seller owns is rented here, and the node refuses model servers on other machines."],
+ ["Is it really free?","Yes. Nobody pays and nobody earns. Volunteers share spare hardware, and anyone can use it within the fair-use limits. The project is open source under the MIT licence."],
+ ["Do I need to sign up?","No. The first time you run a prompt, this browser gets an anonymous account key. You can see it, copy it or forget it on the Account page. No email or name needed."],
  ["Who can read my prompt?",WARNING],
- ["Why is the market empty?","SpareFlops is new and in its test phase. Offers only appear while a seller's node is running and has checked in within the last 90 seconds, so there may be nobody online when you look. Run a node yourself to see how it works."],
- ["Is this real money?","No. Every account gets $5 of test credit once. It can't be topped up or withdrawn, and sellers' test earnings are never paid out. Real payments, including UPI payouts in India, need licensing work first."],
- ["Which models can I run?","GPU: Llama 3.1 8B, Qwen 2.5 14B, Mistral Small 24B, DeepSeek R1 Distill 32B and Llama 3.3 70B. RAM beta: Llama 3.3 70B, Qwen 2.5 72B and DeepSeek R1 Distill 70B. Sellers choose one model per machine."],
- ["How do you know a seller runs the model they claim?","We can't prove it every time. We send canary prompts with known answers, count passes per node and show the count. Token counts are our own estimate (characters ÷ 4), not the seller's."],
- ["What's a mock node?","A node running the test backend, which echoes your prompt instead of running a model. Mock offers are labelled \"mock\". They exist so people can try the whole flow before setting up a model."],
- ["Is it decentralised?","Partly. Peers supply the compute; one server matches jobs and keeps the ledger. Nodes sign their own keys, so discovery can spread out later. Money and disputes need one ledger, so that part stays central."]
+ ["Why is nothing online?","Everything runs on volunteers' machines. If nobody is sharing right now, nothing can run. Share your own GPU with one command, or check back later."],
+ ["Can I share my leftover Claude or ChatGPT credits?","No. Those accounts belong to one person, and their terms forbid sharing access. Prompts would also pass through a stranger's account. Only hardware people own is shared, and the node refuses model servers on other machines."],
+ ["How do you know a machine runs the model it claims?","We can't prove it every time. We send test prompts with known answers, count passes per machine, and hide machines that several people report. Token counts are our own estimate (characters ÷ 4)."],
+ ["What's a mock machine?","A node running the test backend, which echoes your prompt instead of running a model. It's labelled \"mock\" so nobody mistakes it for a real reply."],
+ ["Is it decentralised?","Partly. Volunteers supply the compute; one server matches jobs to machines and keeps the stats. Nodes have their own signing keys, so discovery can spread out later."],
+ ["How do I help?","Share a GPU, star the project on GitHub, report bad replies, and send fixes. Everything is public."]
 ];
 const CHEV='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 
@@ -507,461 +414,324 @@ const CHEV='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mName=id=>MODELS.find(m=>m.id==id)?.n||String(id||"Unknown model");
-const mSize=id=>MODELS.find(m=>m.id==id)?.b||0;
 const n0=x=>{x=Number(x);return isFinite(x)?x:0};
-function usd(micro){const v=n0(micro)/1e6,a=Math.abs(v);let t=a.toFixed(a>=1?2:a>0&&a<0.0001?6:4);t=t.replace(/(\.\d\d\d*?)0+$/,"$1");return (v<0?"−$":"$")+t}
-const usdN=v=>usd(v*1e6);
-function inr(micro){const r=n0(micro)/1e6*INR;const a=Math.abs(r);return "≈ ₹"+a.toLocaleString("en-IN",{minimumFractionDigits:a<100?2:0,maximumFractionDigits:a<100?2:0})}
-const both=(micro)=>`${usd(micro)} <span class="inr">${inr(micro)}</span>`;
+const fmt=x=>n0(x).toLocaleString();
+const big=x=>{x=n0(x);return x>=1e9?(x/1e9).toFixed(1)+"B":x>=1e6?(x/1e6).toFixed(1)+"M":x>=1e4?Math.round(x/1e3)+"k":fmt(x)};
+const plural=(n,one,many)=>`${fmt(n)} ${n==1?one:many}`;
 const hhmm=d=>new Date(d||Date.now()).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 const when=d=>d?new Date(d).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}):"–";
 function ago(d){if(!d)return"never";const s=Math.max(0,(Date.now()-new Date(d))/1000);if(s<60)return Math.round(s)+" s ago";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return when(d)}
-const plural=(n,one,many)=>`${n} ${n==1?one:many}`;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+document.querySelectorAll(".warntext").forEach(e=>e.textContent=WARNING);
 
 /* ---------- API ---------- */
 class ApiErr extends Error{constructor(code,msg){super(msg);this.code=code}}
-const FRIENDLY={
- network:"Couldn't reach SpareFlops. Check your connection, then try again.",
- timeout:"SpareFlops took too long to answer. Try again in a moment.",
- invalid_key:"This account key isn't recognised. Paste the key you saved, or create a new account.",
- insufficient_balance:"Your balance is too low for this spend cap.",
- no_offer_online:"No other seller is online for this model right now.",
- offer_offline:"That machine went offline. Get a new quote.",
- self_trade_blocked:"That's your own node. You can't buy from yourself."
-};
 async function rpc(fn,args={}){
   let r;
-  try{
-    r=await fetch(API+fn,{method:"POST",headers:{apikey:PUB,Authorization:"Bearer "+PUB,"Content-Type":"application/json"},body:JSON.stringify(args),signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined});
-  }catch(e){throw new ApiErr(e&&e.name=="TimeoutError"?"timeout":"network",FRIENDLY[e&&e.name=="TimeoutError"?"timeout":"network"])}
+  try{r=await fetch(API+fn,{method:"POST",headers:{apikey:PUB,Authorization:"Bearer "+PUB,"Content-Type":"application/json"},body:JSON.stringify(args),signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined})}
+  catch(e){const t=e&&e.name=="TimeoutError";throw new ApiErr(t?"timeout":"network",t?"SpareFlops took too long to answer. Try again in a moment.":"Couldn't reach SpareFlops. Check your connection, then try again.")}
   let d=null;try{d=await r.json()}catch(e){}
   if(!r.ok){
     const code=(d&&d.message)||"http_"+r.status;
-    const msg=(d&&d.hint)||FRIENDLY[code]||(r.status>=500?"SpareFlops had a problem on its side (HTTP "+r.status+"). Try again in a moment.":"SpareFlops couldn't do that (HTTP "+r.status+", "+code+").");
+    const msg=(d&&d.hint)||(code=="invalid_key"?"This browser's account key isn't recognised. Forget it on the Account page, and a new one is made next time.":r.status>=500?`SpareFlops had a problem on its side (HTTP ${r.status}). Try again in a moment.`:`SpareFlops couldn't do that (${code}).`);
     throw new ApiErr(code,msg);
   }
   return d;
 }
 
-/* ---------- account state ---------- */
-let KEY=lsGet("sf-key"),WALLET=null;
-const consentKey=()=>"sf-consent:"+(WALLET?.account_id||KEY||"");
-const hasConsent=()=>lsGet(consentKey())==="1";
-function drawHeader(){
-  const a=$("hdr-acct");
-  if(KEY&&WALLET)a.innerHTML=`<span class="note">Test credit</span><b class="num">${usd(WALLET.balance_micro)}</b>`;
-  else if(KEY)a.textContent="Account";
-  else a.textContent="Create account";
+/* ---------- account key ---------- */
+let KEY=lsGet("sf-key");
+async function ensureKey(){
+  if(KEY)return KEY;
+  const r=await rpc("create_account",{p_display_name:"Guest"});
+  if(!r||typeof r.api_key!="string")throw new ApiErr("bad_reply","SpareFlops answered without an account key. Try again.");
+  KEY=r.api_key;lsSet("sf-key",KEY);return KEY;
 }
-async function loadWallet(){
-  if(!KEY){WALLET=null;drawHeader();drawAccount();return}
-  try{WALLET=await rpc("get_wallet",{p_api_key:KEY});WALLET_ERR=null}
-  catch(e){WALLET_ERR=e;if(e.code=="invalid_key")WALLET=null}
-  drawHeader();drawAccount();
-}
-let WALLET_ERR=null,FRESH_KEY=null;
 
-/* ---------- market state ---------- */
+/* ---------- market ---------- */
 const M={gpu:null,ram:null,stats:null,err:null,at:null};
 async function loadMarket(){
   const [g,r,s]=await Promise.allSettled([rpc("list_offers",{p_market:"gpu",p_model:null}),rpc("list_offers",{p_market:"ram",p_model:null}),rpc("market_stats")]);
-  M.at=Date.now();
-  M.err=[g,r].find(x=>x.status=="rejected")?.reason||null;
+  M.at=Date.now();M.err=[g,r].find(x=>x.status=="rejected")?.reason||null;
   if(g.status=="fulfilled")M.gpu=Array.isArray(g.value)?g.value:[];
   if(r.status=="fulfilled")M.ram=Array.isArray(r.value)?r.value:[];
-  if(s.status=="fulfilled"&&s.value){M.stats=s.value;const ir=Number(s.value.inr_rate);if(ir>0)INR=ir}
+  if(s.status=="fulfilled"&&s.value)M.stats=s.value;
   drawMarket();
 }
-const gpuSorted=()=>(M.gpu||[]).slice().sort((a,b)=>mSize(b.model)-mSize(a.model)||n0(a.price_out_micro)-n0(b.price_out_micro)||n0(a.price_in_micro)-n0(b.price_in_micro));
-function cheapestByModel(list,key){const c={},k={};for(const o of list){const v=n0(o[key]);k[o.model]=(k[o.model]||0)+1;if(c[o.model]==null||v<c[o.model])c[o.model]=v}for(const m in k)if(k[m]<2)c[m]=-1;return c}
-
-function tags(o){return (o.house?'<span class="tag ink">Run by SpareFlops</span>':"")+(o.mock?'<span class="tag" title="Echoes the prompt instead of running a model">mock</span>':"")}
+/* list_offers is already sorted by speed then queue; keep that order */
+function bestModels(){
+  const seen=[],all=[...(M.gpu||[]),...(M.ram||[])];
+  for(const o of all)if(!seen.includes(o.model))seen.push(o.model);
+  return seen;
+}
+const tags=o=>(o.house?'<span class="tag ink">Run by SpareFlops</span>':"")+(o.mock?'<span class="tag" title="Echoes the prompt instead of running a model">mock</span>':"");
+const speed=o=>o.measured_tps?`${Math.round(n0(o.measured_tps))} tok/s<span class="s">measured</span>`:"–";
 function checks(o){
   const sb=o.sandbox_verified?'<span class="ok">Sandbox verified</span>':'<span class="warn">Sandbox not verified</span>';
-  const ct=n0(o.canary_total);const cn=ct?`Canaries ${n0(o.canary_pass)} of ${ct} passed`:"No canary checks yet";
-  return `${sb}<span class="s">${cn}. ${plural(n0(o.jobs_done),"job","jobs")} done</span>`;
+  const ct=n0(o.canary_total);
+  return `${sb}<span class="s">${ct?`Test prompts ${fmt(o.canary_pass)} of ${fmt(ct)} passed`:"No test prompts yet"}. ${plural(n0(o.jobs_done),"job","jobs")} served</span>`;
 }
-const speed=o=>o.measured_tps?`${Math.round(n0(o.measured_tps))} tok/s<span class="s">measured</span>`:"–";
-const machine=o=>`${esc(o.hardware||"Unknown hardware")}<span class="s">${esc(o.region||"Region not given")}, ${esc(o.node_name||"node")}</span>`;
+const machine=o=>`${esc(o.hardware||"Unknown hardware")}, ${esc(o.region||"region not given")}, ${esc(o.node_name||"node")}`;
 const skel=(cols,n)=>Array.from({length:n},()=>`<tr class="sk">${"<td></td>".repeat(cols)}</tr>`).join("");
-function emptyRow(cols,market){
-  if(M.err&&!(market=="gpu"?M.gpu:M.ram))return `<tr class="emp"><td colspan="${cols}"><b>Couldn't load offers</b><p>${esc(M.err.message)}</p><button type="button" class="btn s" data-retry>Try again</button></td></tr>`;
-  return market=="gpu"
-   ?`<tr class="emp"><td colspan="${cols}"><b>No GPU nodes are online right now</b><p>SpareFlops is in its test phase, so the market is often empty. An offer appears here the moment a seller runs <code>spareflops start</code>, and disappears 90 seconds after their node stops checking in.</p><div class="cta"><a class="btn s" href="#node">Run a node</a><a class="btn s" href="#claude">Set up the Claude plugin</a></div></td></tr>`
-   :`<tr class="emp"><td colspan="${cols}"><b>No RAM machines are online right now</b><p>The RAM market is a beta for 70B-class models on CPU. Machines appear here while their node is running.</p><div class="cta"><a class="btn s" href="#node">Run a node</a></div></td></tr>`;
-}
-function statusText(market){
-  if(!M.at)return "Loading offers";
-  if(M.err&&!(market=="gpu"?M.gpu:M.ram))return `Couldn't reach the market at ${hhmm(M.at)}.`;
-  const n=market=="gpu"?(M.gpu||[]).length:(M.ram||[]).length;
-  const nodes=M.stats?n0(M.stats.nodes_online):null;
-  return `Live. ${plural(n,market=="gpu"?"GPU offer":"RAM machine",market=="gpu"?"GPU offers":"RAM machines")} online${nodes!=null?", "+plural(nodes,"node","nodes")+" in total":""}. Checked ${hhmm(M.at)}.`;
+const shareLine=()=>`<div class="codeline"><code>${SHARE_CMD}</code><button type="button" data-copy="${SHARE_CMD}">Copy</button></div>`;
+
+/* ---------- runner (Try it now) ---------- */
+function Runner(root,opts={}){
+  const S={offer:opts.offer||null,model:null,phase:"idle",job:null,prompt:"",pollT:null,started:0,dead:false,reported:false};
+  function models(){return S.offer?[S.offer.model]:bestModels()}
+  function draw(){
+    if(S.dead)return;
+    const list=models();
+    const loading=!S.offer&&!M.at;
+    const none=!S.offer&&M.at&&!list.length;
+    const keep=root.querySelector("textarea")?.value;if(keep!=null)S.prompt=keep;
+    if(!S.model||!list.includes(S.model))S.model=list[0]||null;
+    const first=lsGet("sf-seen-notice")!=="1";
+    let body;
+    if(none){
+      body=M.err&&!M.gpu?`<div class="empt"><b>Couldn't reach SpareFlops</b><p class="note" style="margin:0">${esc(M.err.message)}</p><div class="cta"><button type="button" class="btn s" data-retry>Try again</button></div></div>`
+      :`<div class="empt"><b>No machines are online right now</b><p style="margin:0;color:var(--gra)">SpareFlops runs on volunteers' hardware, and nobody is sharing at the moment. Share your GPU with one command, or check back later.</p>${shareLine()}<div class="cta"><a class="btn s" href="#share">How to share</a><button type="button" class="btn s" data-retry>Check again</button></div></div>`;
+    }else{
+      const busy=S.phase=="starting"||S.phase=="queued"||S.phase=="running";
+      body=`
+      <label class="f"><span>Prompt</span><textarea id="${opts.id}-p" maxlength="20000" placeholder="For example: Explain what a GPU does in two sentences." ${busy?"disabled":""}>${esc(S.prompt)}</textarea></label>
+      <div class="tryrow">
+        ${S.offer?`<span style="flex:1 1 14em"></span>`
+        :`<label class="f"><span>Model</span><select id="${opts.id}-m" ${loading||busy?"disabled":""}>${loading?"<option>Loading machines</option>":list.map((m,i)=>`<option value="${esc(m)}" ${m==S.model?"selected":""}>${esc(mName(m))}${i==0?" (fastest)":""}</option>`).join("")}</select></label>`}
+        <button type="button" class="btn p" id="${opts.id}-go" ${loading||busy?"disabled":""}>${busy?"Running":"Run"}</button>
+      </div>
+      <p class="err" role="alert">${S.error?esc(S.error):""}</p>
+      ${first?`<p class="notice"><b>Before your first prompt:</b> ${esc(WARNING)}</p>`:""}
+      ${replyHtml()}`;
+    }
+    root.innerHTML=`<div class="try">${opts.title?`<h2>${esc(opts.title)}</h2>`:""}${body}</div>`;
+    root.querySelector(`#${opts.id}-go`)?.addEventListener("click",run);
+    root.querySelector(`#${opts.id}-m`)?.addEventListener("change",e=>S.model=e.target.value);
+    root.querySelector(`#${opts.id}-p`)?.addEventListener("keydown",e=>{if(e.key=="Enter"&&(e.metaKey||e.ctrlKey))run()});
+    root.querySelector("[data-report]")?.addEventListener("click",()=>{S.reporting=true;draw()});
+    root.querySelectorAll("[data-reason]").forEach(b=>b.addEventListener("click",()=>report(b.dataset.reason)));
+  }
+  function replyHtml(){
+    const j=S.job,o=S.offerUsed||S.offer||{};
+    if(S.phase=="idle"||!j&&S.phase!="starting")return "";
+    const where=`${esc(mName(j?.model||o.model))} on ${esc(j?.hardware||o.hardware||"a volunteer's machine")}${(j?.region||o.region)?", "+esc(j?.region||o.region):""}`;
+    if(S.phase=="starting")return `<div class="reply"><p class="note" style="margin:0" aria-live="polite">Finding a machine</p></div>`;
+    if(S.phase=="queued"||S.phase=="running")return `<div class="reply"><p class="note" style="margin:0" aria-live="polite">${S.phase=="queued"?`Waiting for ${esc(o.node_name||"the machine")} to pick it up`:`Running on ${esc(o.node_name||"the machine")}`}. ${where}.</p>${S.slow?`<p class="note" style="margin:0">Still waiting. A job that no machine picks up within 2 minutes is dropped, and you can try again.</p>`:""}</div>`;
+    if(S.phase=="failed")return `<div class="reply"><p style="margin:0;font-weight:600">${j.status=="expired"?"No machine finished it in time.":"The machine couldn't finish this job."}</p><p class="note" style="margin:0">${j.fail_reason?esc(j.fail_reason)+". ":""}Press Run to try again.</p></div>`;
+    const secs=j.seconds!=null?`${n0(j.seconds).toFixed(n0(j.seconds)<10?1:0)} s`:"";
+    return `<div class="reply">
+      <pre aria-live="polite">${esc(j.output||"(The model returned no text.)")}</pre>
+      <div class="meta"><span>${where}${j.node_name?", "+esc(j.node_name):""}</span>${secs?`<span class="num">${secs}</span>`:""}${j.est_tokens_out!=null?`<span>${fmt(j.est_tokens_out)} tokens, est.</span>`:""}
+      ${S.reported?`<span>Reported. Thanks.</span>`:S.reporting?"":`<button type="button" class="linkbtn" data-report>Report</button>`}</div>
+      ${j.mock?`<p class="note" style="margin:0">This machine is a mock node: it echoes prompts instead of running a model.</p>`:""}
+      ${S.reporting&&!S.reported?`<div class="stack" style="gap:8px"><span class="note">What's wrong with this reply?</span><div class="reasons">${[["harmful","Harmful"],["wrong_model","Wrong model"],["spam","Spam"],["other","Something else"]].map(([k,t])=>`<button type="button" data-reason="${k}">${t}</button>`).join("")}</div><p class="err">${S.repErr?esc(S.repErr):""}</p></div>`:""}
+    </div>`;
+  }
+  async function run(){
+    const ta=root.querySelector("textarea");const p=(ta?.value||"").trim();S.prompt=ta?.value||"";
+    if(!p){S.error="Type a prompt first.";draw();root.querySelector("textarea")?.focus();return}
+    if(p.length>20000){S.error="Prompts can be up to 20,000 characters.";draw();return}
+    S.error="";S.phase="starting";S.job=null;S.reported=false;S.reporting=false;S.slow=false;draw();
+    try{
+      await ensureKey();
+      const r=await rpc("run_job",{p_api_key:KEY,p_prompt:p,p_model:S.offer?null:S.model,p_offer_id:S.offer?S.offer.offer_id:null,p_max_output_tokens:512});
+      lsSet("sf-seen-notice","1");
+      S.offerUsed=r.offer||S.offer;S.job={job_id:r.job_id,status:"queued"};S.phase="queued";S.started=Date.now();draw();poll();
+    }catch(e){
+      if(e.code=="invalid_key"){lsSet("sf-key",null);KEY=null;S.error="This browser's old account key didn't work, so it was cleared. Press Run again to get a new one."}
+      else S.error=e.message;
+      S.phase="idle";draw();
+    }
+  }
+  async function poll(){
+    if(S.dead||!S.job)return;
+    try{const r=await rpc("get_job",{p_api_key:KEY,p_job_id:S.job.job_id});if(S.dead)return;S.job=r;S.error=""}
+    catch(e){if(S.dead)return;S.error=e.message+" Retrying."}
+    const st=S.job.status;
+    S.slow=Date.now()-S.started>40000;
+    if(st=="done"){S.phase="done";S.error="";draw();return}
+    if(st=="failed"||st=="expired"){S.phase="failed";S.error="";draw();return}
+    S.phase=st=="running"?"running":"queued";
+    if(Date.now()-S.started>5*60000){S.phase="failed";S.job.fail_reason="Stopped waiting after 5 minutes";draw();return}
+    draw();S.pollT=setTimeout(poll,S.error?4000:1500);
+  }
+  async function report(reason){
+    root.querySelectorAll("[data-reason]").forEach(b=>b.disabled=true);
+    try{await rpc("report_job",{p_api_key:KEY,p_job_id:S.job.job_id,p_reason:reason});S.reported=true;S.repErr=""}
+    catch(e){S.repErr=e.message}
+    draw();
+  }
+  draw();
+  return {draw,stop(){S.dead=true;clearTimeout(S.pollT)},busy:()=>["starting","queued","running"].includes(S.phase)};
 }
 
 /* ---------- home ---------- */
 $("faq").innerHTML=FAQ.map(([q,a])=>`<details><summary>${esc(q)}${CHEV}</summary><p>${esc(a)}</p></details>`).join("");
-let hs="gpu";
-function hsTab(t){hs=t;$("hs-gpu").setAttribute("aria-selected",t=="gpu");$("hs-ram").setAttribute("aria-selected",t=="ram");$("h-all").href="#"+t;$("h-all").textContent=t=="gpu"?"See every GPU offer":"See every RAM machine";drawHome()}
-$("hs-gpu").addEventListener("click",()=>hsTab("gpu"));$("hs-ram").addEventListener("click",()=>hsTab("ram"));
+const homeRunner=Runner($("try-home"),{id:"th",title:"Try it now"});let homeSig="loading";
 function drawHome(){
-  $("c-gpu").textContent=M.gpu?plural(M.gpu.length,"offer","offers"):"–";
-  $("c-ram").textContent=M.ram?plural(M.ram.length,"machine","machines"):"–";
-  if(hs=="gpu"){
-    const L=gpuSorted().slice(0,8),lo=cheapestByModel(M.gpu||[],"price_out_micro");
-    $("h-table").innerHTML=`<thead><tr><th>Model</th><th>Machine</th><th class="r">In / 1M</th><th class="r">Out / 1M</th><th class="r">Speed</th><th></th></tr></thead><tbody>${
-      !M.at?skel(6,4):L.length?L.map(o=>`<tr><td class="wide"><b style="font-weight:600">${esc(mName(o.model))}</b>${tags(o)}</td><td class="c">${machine(o)}</td><td class="r num" data-l="In">${usd(o.price_in_micro)}</td><td class="r num" data-l="Out">${n0(o.price_out_micro)==lo[o.model]?`<span class="mark">${usd(o.price_out_micro)}</span>`:usd(o.price_out_micro)}</td><td class="r num" data-l="Speed">${speed(o)}</td><td class="act"><button type="button" data-quote="${esc(o.offer_id)}">Get a quote</button></td></tr>`).join(""):emptyRow(6,"gpu")}</tbody>`;
-  }else{
-    const L=(M.ram||[]).slice().sort((a,b)=>n0(a.price_hour_micro)-n0(b.price_hour_micro)).slice(0,8),lo=L.length>1?L[0].offer_id:null;
-    $("h-table").innerHTML=`<thead><tr><th>Model</th><th>Machine</th><th class="r">Per hour</th><th class="r">Speed</th><th></th></tr></thead><tbody>${
-      !M.at?skel(5,4):L.length?L.map(o=>`<tr><td class="wide"><b style="font-weight:600">${esc(mName(o.model))}</b>${tags(o)}</td><td class="c">${machine(o)}</td><td class="r num" data-l="Per hour">${o.offer_id==lo?`<span class="mark">${usd(o.price_hour_micro)}</span>`:usd(o.price_hour_micro)}</td><td class="r num" data-l="Speed">${speed(o)}</td><td class="act"><button type="button" data-reserve="${esc(o.offer_id)}">Reserve</button></td></tr>`).join(""):emptyRow(5,"ram")}</tbody>`;
-  }
-  $("h-status").textContent=statusText(hs);
+  const s=M.stats;
+  $("h-stats").innerHTML=s?`<span><b class="num">${fmt(s.nodes_online)}</b> ${n0(s.nodes_online)==1?"machine":"machines"} online</span><span><b class="num">${fmt(s.jobs_today)}</b> jobs today</span><span><b class="num">${big(s.tokens_served_total)}</b> tokens served</span>`:M.at?"":"";
+  const L=bestModels(),sig=!M.at?"loading":L.length?L.join(","):"none"+M.at;
+  if(sig!==homeSig&&!homeRunner.busy()){homeSig=sig;homeRunner.draw()}
 }
 
-/* ---------- GPU page ---------- */
-$("g-m").innerHTML='<option value="">All models</option>'+MODELS.filter(m=>m.m.includes("gpu")).map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join("");
-function drawGpu(){
-  const f=$("g-m").value;
-  const all=gpuSorted(),L=all.filter(o=>!f||o.model==f),lo=cheapestByModel(M.gpu||[],"price_out_micro");
-  $("g-line").textContent=statusText("gpu");
-  $("g-rows").innerHTML=!M.at?skel(6,5):L.length?L.map(o=>`<tr>
-    <td class="wide"><b style="font-weight:600">${esc(mName(o.model))}</b>${tags(o)}<span class="s">${esc(o.hardware||"Unknown hardware")}, ${esc(o.region||"region not given")}, ${esc(o.node_name||"node")}</span></td>
-    <td class="r num" data-l="In">${usd(o.price_in_micro)}</td>
-    <td class="r num" data-l="Out">${n0(o.price_out_micro)==lo[o.model]?`<span class="mark">${usd(o.price_out_micro)}</span>`:usd(o.price_out_micro)}</td>
+/* ---------- use page ---------- */
+let um="gpu";
+function uTab(t){um=t;$("u-gpu").setAttribute("aria-selected",t=="gpu");$("u-ram").setAttribute("aria-selected",t=="ram");drawUse()}
+$("u-gpu").addEventListener("click",()=>uTab("gpu"));$("u-ram").addEventListener("click",()=>uTab("ram"));
+function drawUse(){
+  const L=um=="gpu"?M.gpu:M.ram;
+  const s=M.stats;
+  $("u-line").textContent=!M.at?"Loading machines":M.err&&!L?`Couldn't reach SpareFlops at ${hhmm(M.at)}.`:`${plural((L||[]).length,um=="gpu"?"GPU machine":"RAM machine",um=="gpu"?"GPU machines":"RAM machines")} online${s?`, ${plural(n0(s.nodes_online),"machine","machines")} in total`:""}. Checked ${hhmm(M.at)}.`;
+  $("u-rows").innerHTML=!M.at?skel(5,4):M.err&&!L?`<tr class="emp"><td colspan="5"><b>Couldn't load machines</b><p>${esc(M.err.message)}</p><button type="button" class="btn s" data-retry>Try again</button></td></tr>`
+   :L.length?L.map(o=>`<tr>
+    <td class="wide"><b style="font-weight:600">${esc(mName(o.model))}</b>${tags(o)}<span class="s">${machine(o)}</span></td>
     <td class="r num" data-l="Speed">${speed(o)}</td>
+    <td class="r num" data-l="Queue">${o.queued!=null?(n0(o.queued)?plural(n0(o.queued),"job","jobs"):"Free"):"–"}</td>
     <td class="full">${checks(o)}</td>
-    <td class="act"><button type="button" data-quote="${esc(o.offer_id)}">Get a quote</button></td></tr>`).join("")
-    :all.length?`<tr class="emp"><td colspan="6"><b>No one is online for ${esc(mName(f))}</b><p>Other models have offers. Choose "All models" to see them.</p></td></tr>`:emptyRow(6,"gpu");
+    <td class="act"><button type="button" data-runon="${esc(o.offer_id)}">Run on this</button></td></tr>`).join("")
+   :`<tr class="emp"><td colspan="5"><b>No ${um=="gpu"?"GPU":"RAM"} machines are online right now</b><p>Everything here runs on volunteers' hardware, and nobody is sharing ${um=="gpu"?"a GPU":"a big-memory machine"} at the moment. Share yours with one command:</p>${um=="gpu"?shareLine():`<div class="codeline"><code>spareflops start --market ram --model llama-3.3-70b</code><button type="button" data-copy="spareflops start --market ram --model llama-3.3-70b">Copy</button></div>`}</td></tr>`;
 }
-$("g-m").addEventListener("change",drawGpu);
-$("g-new").addEventListener("click",()=>openJob({model:$("g-m").value||null}));
 
-/* ---------- RAM page ---------- */
-let rcur=null,rh=1,rres=null;
-$("r-hrs").innerHTML=[1,2,4,8,24].map(h=>`<button type="button" data-h="${h}" aria-pressed="${h==rh}">${h} h</button>`).join("");
-function drawRam(){
-  const L=(M.ram||[]).slice().sort((a,b)=>n0(a.price_hour_micro)-n0(b.price_hour_micro)),lo=L.length>1?L[0].offer_id:null;
-  $("r-line").textContent=statusText("ram");
-  if(rcur&&M.ram)rcur=M.ram.find(o=>o.offer_id==rcur.offer_id)||rcur;
-  $("r-rows").innerHTML=!M.at?skel(5,4):L.length?L.map(o=>`<tr aria-selected="${rcur?.offer_id==o.offer_id}">
-    <td class="wide"><b style="font-weight:600">${esc(mName(o.model))}</b>${tags(o)}<span class="s">${esc(o.hardware||"Unknown hardware")}, ${esc(o.region||"region not given")}, ${esc(o.node_name||"node")}</span></td>
-    <td class="r num" data-l="Per hour">${o.offer_id==lo?`<span class="mark">${usd(o.price_hour_micro)}</span>`:usd(o.price_hour_micro)}</td>
-    <td class="r num" data-l="Speed">${speed(o)}</td>
-    <td class="full">${checks(o)}</td>
-    <td class="act"><button type="button" data-pick="${esc(o.offer_id)}">${rcur?.offer_id==o.offer_id?"Chosen":"Choose"}</button></td></tr>`).join(""):emptyRow(5,"ram");
-  drawBook();
-}
-function drawBook(){
-  if(!rcur){$("r-go").disabled=true;$("r-pick").textContent="Choose a machine from the list.";$("r-total").textContent="$0.00";$("r-sub").textContent="";return}
-  const c=n0(rcur.price_hour_micro)*rh;
-  $("r-pick").textContent=`${mName(rcur.model)} on ${rcur.hardware||"unknown hardware"}, ${rcur.region||"region not given"}`;
-  $("r-total").innerHTML=both(c);
-  $("r-sub").textContent=`${usd(rcur.price_hour_micro)} × ${rh} h, paid upfront. The owner gets ${usd(Math.floor(c*0.9))}.`;
-  $("r-go").disabled=false;
-}
-function pickRam(id){rcur=(M.ram||[]).find(o=>o.offer_id==id)||null;rres=null;$("r-step").innerHTML="";drawRam();if(innerWidth<900)$("rbook").scrollIntoView({behavior:"smooth",block:"start"})}
-$("r-rows").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(b)pickRam(b.dataset.pick)});
-$("r-hrs").addEventListener("click",e=>{const b=e.target.closest("[data-h]");if(!b)return;rh=+b.dataset.h;$("r-hrs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));$("r-step").innerHTML="";drawBook()});
-$("r-go").addEventListener("click",()=>{
-  if(!rcur)return;
-  if(!KEY){$("r-step").innerHTML=`<p class="inf">You need an account to reserve. It's free and comes with $5 of test credit. <a href="#account">Create an account</a>.</p>`;return}
-  const c=n0(rcur.price_hour_micro)*rh;
-  $("r-step").innerHTML=`<div class="confirm stack" style="gap:10px"><b style="font-weight:600">${esc(mName(rcur.model))} for ${rh} ${rh==1?"hour":"hours"}</b><span class="note">${usd(c)} of test credit comes out of your balance now and isn't refunded if you don't use the time.</span><p class="inf" style="font-size:14px">${esc(WARNING)}</p><p class="err" id="r-err"></p><div class="cta"><button type="button" class="btn p" id="r-yes">Pay ${usd(c)} and reserve</button><button type="button" class="btn" id="r-no">Cancel</button></div></div>`;
-  $("r-yes").focus();
-});
-$("r-step").addEventListener("click",async e=>{
-  if(e.target.id=="r-no"){$("r-step").innerHTML="";return}
-  if(e.target.id=="r-run"&&rres){openJob({offerId:rres.offer_id,market:"ram"});return}
-  if(e.target.id!="r-yes"||!rcur)return;
-  const b=e.target;b.disabled=true;b.textContent="Reserving";
-  try{
-    rres=await rpc("reserve_ram",{p_api_key:KEY,p_offer_id:rcur.offer_id,p_hours:rh});
-    $("r-step").innerHTML=`<div class="stack" style="gap:10px;border-top:1px solid var(--ink);padding-top:12px"><b style="font-weight:600">Reserved until ${esc(hhmm(rres.ends_at))}</b><span class="note">Paid ${usd(rres.cost_micro)}. Jobs on this machine cost nothing extra until then. Send them here or from Claude.</span><button type="button" class="btn p" id="r-run">Run a job on it</button></div>`;
-    loadWallet();
-  }catch(err){const p=$("r-err");if(p)p.textContent=err.message;b.disabled=false;b.textContent=`Pay ${usd(n0(rcur.price_hour_micro)*rh)} and reserve`}
-});
-
-/* ---------- node page: estimator ---------- */
-$("e-gpu").innerHTML=GPUS.map((g,i)=>`<option value="${i}" ${i==3?"selected":""}>${esc(g.n)}</option>`).join("");
-function fillEstModels(){
-  const g=GPUS[$("e-gpu").value],prev=$("e-mod").value||"mistral-small-24b";
-  const gm=MODELS.filter(m=>m.m.includes("gpu"));
-  $("e-mod").innerHTML=gm.map(m=>`<option value="${m.id}" ${m.q4>g.v?"disabled":""}>${esc(m.n)}${m.q4>g.v?", needs "+m.q4+" GB":""}</option>`).join("");
-  const ok=gm.filter(m=>m.q4<=g.v);$("e-mod").value=ok.some(m=>m.id==prev)?prev:(ok[0]?.id||gm[gm.length-1].id);
-}
-function estimate(){
-  const g=GPUS[$("e-gpu").value],m=MODELS.find(x=>x.id==$("e-mod").value)||MODELS[6];
-  const pin=Math.max(0,+$("e-pin").value||0),pout=Math.max(0,+$("e-pout").value||0);
-  const hrs=Math.min(24,Math.max(1,+$("e-hrs").value||1)),kwh=Math.max(0,+$("e-kwh").value||0),util=(+$("e-util").value||0)/100;
-  $("e-ul").textContent=Math.round(util*100)+"%";
-  const tps=Math.max(1,Math.round(g.t*8/m.b));
-  const busy=hrs*30*util;
-  const perBusyHr=tps*3600*(pout+2*pin)/1e6;
-  const rev=perBusyHr*busy*0.9;
-  const powerInr=g.w/1000*busy*kwh,power=powerInr/INR;
-  const net=rev-power;
-  $("e-tps").textContent=tps+" tok/s";$("e-bh").textContent=Math.round(busy)+" h";
-  $("e-rev").textContent=usdN(rev);$("e-pow").textContent=usdN(power)+" (₹"+Math.round(powerInr).toLocaleString("en-IN")+")";
-  $("e-net").textContent=(net<0?"−$":"$")+Math.abs(net).toFixed(2);
-  $("e-inr").textContent=inr(net*1e6).replace("≈ ₹","≈ ₹"+(net<0?"−":""))+" a month";
-  $("e-verdict").innerHTML=net<0?`<span class="bad">At these numbers the card costs more in power than it earns.</span> Bigger models and higher busy shares pay better.`:net<5?"Small, but above the power bill. Bigger models pay more per busy hour.":"Above the power bill at these numbers.";
-  $("e-ass").innerHTML=[
-    `Speed is a rough single-stream guess for ${m.n} at 4-bit on this card. <code>spareflops check</code> measures the real figure.`,
-    "Each job is assumed to read 2 input tokens for every output token.",
-    `The card is assumed to draw ${g.w} W while busy and nothing while idle.`,
-    `Dollars and rupees at ₹${INR} to the dollar (${INR_DATE}).`,
-    "Real demand is unknown in the test phase, so treat the busy share as a guess."
-  ].map(x=>`<li>${x}</li>`).join("");
-}
-$("e-gpu").addEventListener("change",()=>{fillEstModels();estimate()});
-["e-mod","e-pin","e-pout","e-hrs","e-kwh","e-util"].forEach(i=>$(i).addEventListener("input",estimate));
-
-/* ---------- copy buttons ---------- */
-async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.append(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e2){return false}}}
-document.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-copy]");if(!b)return;
-  let t=b.dataset.copy;if(b.id=="cp-init")t+=KEY||"sfb_your_key";
-  const ok=await copyText(t);const was=b.dataset.label||(b.dataset.label=b.textContent);
-  b.textContent=ok?"Copied":"Select and copy";setTimeout(()=>{b.textContent=was},2000);
-});
-
-/* ---------- shared row actions ---------- */
-document.addEventListener("click",e=>{
-  const q=e.target.closest("[data-quote]"),r=e.target.closest("[data-reserve]"),rt=e.target.closest("[data-retry]");
-  if(q)openJob({offerId:q.dataset.quote,market:"gpu"});
-  if(r){location.hash="ram";setTimeout(()=>pickRam(r.dataset.reserve),0)}
-  if(rt){rt.disabled=true;rt.textContent="Trying";loadMarket()}
-});
-
-/* ---------- job dialog ---------- */
-let J={},pollT=null;
-const dg=$("dg");
-function closeJob(){dg.close()}
-dg.addEventListener("close",()=>{clearTimeout(pollT);J.closed=true});
-$("dg-x").addEventListener("click",closeJob);
-dg.addEventListener("click",e=>{if(e.target===dg)closeJob()});
-function openJob(o){
-  clearTimeout(pollT);
-  const offer=o.offerId?([...(M.gpu||[]),...(M.ram||[])].find(x=>x.offer_id==o.offerId)||null):null;
-  J={offerId:o.offerId||null,market:o.market||offer?.market||"gpu",model:offer?.model||o.model||"mistral-small-24b",offer,prompt:J.prompt||"",maxOut:J.maxOut||512,closed:false};
-  stepCompose();
-  if(!dg.open)dg.showModal();
-}
-function sub(){return J.offer?`${mName(J.offer.model)} on ${J.offer.hardware||"unknown hardware"}, ${J.offer.region||"region not given"}`:"The cheapest online offer for the model you choose"}
-function stepCompose(msg){
-  $("dg-t").textContent=J.market=="ram"?"New job on your reserved machine":"New GPU job";
-  $("dg-s").textContent=sub();
-  const models=MODELS.filter(m=>m.m.includes("gpu"));
-  $("dg-b").innerHTML=`
-    ${!KEY?`<p class="inf">You need an account to run jobs. It's free and comes with $5 of test credit. <a href="#account" id="dg-acc">Create an account</a>.</p>`:""}
-    ${J.offerId?"":`<label class="f">Model<select id="j-model">${models.map(m=>`<option value="${m.id}" ${m.id==J.model?"selected":""}>${esc(m.n)}</option>`).join("")}</select></label>`}
-    <label class="f">Prompt<textarea id="j-prompt" maxlength="200000" placeholder="For example: Summarise this support ticket in one sentence.">${esc(J.prompt)}</textarea></label>
-    <label class="f" style="max-width:16em">Most output tokens<input id="j-max" type="number" min="1" max="8192" value="${n0(J.maxOut)||512}" inputmode="numeric"></label>
-    <p class="err" id="j-err">${msg?esc(msg):""}</p>
-    <div class="cta"><button type="button" class="btn p" id="j-quote" ${KEY?"":"disabled"}>Get a quote</button></div>
-    <p class="note" style="margin:0">A quote is free and doesn't run anything.</p>`;
-  $("dg-acc")?.addEventListener("click",closeJob);
-  $("j-quote").addEventListener("click",getQuote);
-  (KEY?$("j-prompt"):$("dg-acc"))?.focus();
-}
-async function getQuote(){
-  const p=$("j-prompt").value,mx=Math.round(+$("j-max").value);
-  J.prompt=p;J.maxOut=mx;if($("j-model"))J.model=$("j-model").value;
-  const err=$("j-err");
-  if(!p.trim()){err.textContent="Type a prompt first.";$("j-prompt").focus();return}
-  if(!(mx>=1&&mx<=8192)){err.textContent="Use 1 to 8,192 output tokens.";$("j-max").focus();return}
-  const b=$("j-quote");b.disabled=true;b.textContent="Getting a quote";err.textContent="";
-  try{
-    const q=await rpc("quote_job",{p_api_key:KEY,p_model:J.offerId?null:J.model,p_offer_id:J.offerId,p_prompt_chars:p.length,p_max_output_tokens:mx});
-    if(J.closed)return;J.quote=q;stepQuote();
-  }catch(e){if(J.closed)return;b.disabled=false;b.textContent="Get a quote";err.textContent=e.code=="no_offer_online"&&!J.offerId?`No other seller is online for ${mName(J.model)} right now. Try another model, or check back later.`:e.message}
-}
-function stepQuote(){
-  const q=J.quote,o=q.offer||{},ram=q.market=="ram";
-  $("dg-s").textContent=`${mName(o.model)} on ${o.hardware||"unknown hardware"}, ${o.region||"region not given"}`;
-  const need=!hasConsent();
-  const cap=n0(q.est_max_cost_micro);
-  const bal=WALLET?n0(WALLET.balance_micro):n0(q.balance_micro);
-  $("dg-b").innerHTML=`
-    <dl class="qt">
-      <dt>Runs on</dt><dd>${esc(o.node_name||"node")}: ${esc(o.hardware||"unknown hardware")}, ${esc(o.region||"region not given")}${tags(o)}<span class="note" style="display:block">${o.sandbox_verified?"Sandbox verified":"Sandbox not verified"}. ${o.measured_tps?Math.round(n0(o.measured_tps))+" tok/s measured.":""}</span></dd>
-      <dt>Model</dt><dd>${esc(mName(o.model))}</dd>
-      ${ram?`<dt>Cost</dt><dd>${q.reservation_active?`Covered by your reservation until ${esc(hhmm(q.reservation_ends_at))}.`:`You need to reserve this machine first. <a href="#ram" id="q-res">Reserve hours</a>.`}</dd>`
-      :`<dt>Price</dt><dd class="num">${usd(o.price_in_micro)} in, ${usd(o.price_out_micro)} out, per 1M tokens</dd>
-      <dt>Estimated input</dt><dd class="num">${n0(q.est_tokens_in).toLocaleString()} tokens <span class="note">(characters ÷ 4)</span></dd>
-      <dt>Output limit</dt><dd class="num">${n0(q.max_output_tokens).toLocaleString()} tokens</dd>
-      <dt>Most it can cost</dt><dd class="num">${both(cap)}<span class="note" style="display:block;font-weight:400">Minimum charge ${usd(q.min_charge_micro||1000)} per job. Unused hold comes back.</span></dd>
-      <dt>Your balance</dt><dd class="num">${usd(bal)} test credit</dd>`}
-    </dl>
-    ${o.mock?`<p class="inf">This is a mock node. It echoes your prompt instead of running ${esc(mName(o.model))}.</p>`:""}
-    <div class="warnbox" role="note"><b>Who can read this prompt</b><span>${esc(q.warning||WARNING)}</span>
-      ${need?`<label class="chk"><input type="checkbox" id="q-ok"><span>I understand. Don't ask again for this account.</span></label>`:""}</div>
-    <p class="err" id="q-err"></p>
-    <div class="cta">${ram&&!q.reservation_active?"":`<button type="button" class="btn p" id="q-run" ${need?"disabled":""}>${ram?"Run job":"Run job, up to "+usd(cap)}</button>`}<button type="button" class="btn" id="q-back">Edit prompt</button></div>`;
-  $("q-ok")?.addEventListener("change",e=>{$("q-run")&&($("q-run").disabled=!e.target.checked)});
-  $("q-back").addEventListener("click",()=>stepCompose());
-  $("q-res")?.addEventListener("click",closeJob);
-  $("q-run")?.addEventListener("click",runJob);
-}
-async function runJob(){
-  const q=J.quote,o=q.offer||{},b=$("q-run");
-  if($("q-ok")){if(!$("q-ok").checked)return;lsSet(consentKey(),"1");drawAccount()}
-  b.disabled=true;b.textContent="Starting";
-  try{
-    const r=await rpc("run_job",{p_api_key:KEY,p_offer_id:o.offer_id,p_prompt:J.prompt,p_max_cost_micro:q.market=="ram"?0:n0(q.est_max_cost_micro),p_max_output_tokens:n0(q.max_output_tokens)||J.maxOut});
-    if(J.closed)return;
-    J.job={job_id:r.job_id,status:"queued",hold_micro:r.hold_micro};J.started=Date.now();
-    stepRun();loadWallet();poll();
-  }catch(e){if(J.closed)return;$("q-err").textContent=e.message;b.disabled=false;b.textContent=q.market=="ram"?"Run job":"Run job, up to "+usd(q.est_max_cost_micro);if(e.code=="offer_offline"||e.code=="offer_not_found")b.textContent="Get a new quote",b.onclick=()=>{b.onclick=null;stepCompose()}}
-}
-function stepRun(){
-  const j=J.job,o=J.quote.offer||{},st=j.status;
-  const head={queued:`Queued. Waiting for ${o.node_name||"the node"} to pick it up.`,running:`Running on ${o.node_name||"the node"}.`,done:"Job finished.",failed:"Job failed. You weren't charged.",expired:"The node didn't finish in time. You weren't charged."}[st]||("Status: "+st);
-  const fin=st=="done"||st=="failed"||st=="expired";
-  $("dg-b").innerHTML=`
-    <p style="margin:0;font-weight:600" aria-live="polite" id="j-st">${esc(head)}</p>
-    ${st=="failed"||st=="expired"?`<p class="note" style="margin:0">${j.refunded_micro!=null?usd(j.refunded_micro)+" released to your balance. ":""}${j.fail_reason?"Reason: "+esc(j.fail_reason)+".":""}</p>`:""}
-    ${J.slow&&!fin?`<p class="note" style="margin:0">Still waiting. Jobs not picked up within 2 minutes are refunded in full. You can close this; the result will be in your account.</p>`:""}
-    <pre id="out" aria-busy="${!fin}">${st=="done"?esc(j.output||"(The model returned no text.)"):fin?"":"The reply appears here when the job finishes."}</pre>
-    ${st=="done"?`<p class="note" style="margin:0">Reply from ${esc(mName(j.model||o.model))} on ${esc(j.hardware||o.hardware||"the seller's machine")}${j.mock?", a mock node that echoes prompts":""}.</p>`:""}
-    <div class="meter"><div>Input, est.<b class="num">${j.est_tokens_in!=null?n0(j.est_tokens_in).toLocaleString():"–"}</b></div><div>Output, est.<b class="num">${j.est_tokens_out!=null?n0(j.est_tokens_out).toLocaleString():"–"}</b></div><div>Cost<b class="num">${st=="done"?usd(j.cost_micro):fin?"$0.00":"–"}</b></div><div>Cap<b class="num">${J.quote.market=="ram"?"Reserved":usd(j.max_cost_micro??J.quote.est_max_cost_micro)}</b></div></div>
-    ${st=="done"&&n0(j.cost_micro)==n0(J.quote.min_charge_micro||1000)?`<p class="note" style="margin:0">Charged the ${usd(J.quote.min_charge_micro||1000)} minimum.</p>`:""}
-    ${J.pollErr&&!fin?`<p class="err">${esc(J.pollErr)} Retrying.</p>`:""}
-    <div class="cta">${fin?`<button type="button" class="btn p" id="j-again">New job</button>`:""}<button type="button" class="btn" id="j-close">Close</button></div>`;
-  $("j-close").addEventListener("click",closeJob);
-  $("j-again")?.addEventListener("click",()=>{J.prompt="";stepCompose()});
-}
-async function poll(){
-  if(J.closed||!J.job)return;
-  try{
-    const r=await rpc("get_job",{p_api_key:KEY,p_job_id:J.job.job_id});
-    if(J.closed)return;J.job=r;J.pollErr=null;
-  }catch(e){if(J.closed)return;J.pollErr=e.message}
-  J.slow=Date.now()-J.started>45000;
-  stepRun();
-  const st=J.job.status;
-  if(st=="done"||st=="failed"||st=="expired"){loadWallet();return}
-  if(Date.now()-J.started>6*60000){$("j-st").textContent="Stopped checking after 6 minutes. The result will be in your account.";return}
-  pollT=setTimeout(poll,J.pollErr?5000:2000);
+/* ---------- contributors ---------- */
+let CONTRIB=null,CERR=null;
+async function loadContrib(){try{const r=await rpc("contributors");CONTRIB=Array.isArray(r)?r:[];CERR=null}catch(e){CERR=e}drawContrib()}
+function drawContrib(){
+  const s=M.stats;
+  $("c-tiles").innerHTML=[["Machines online",s?.nodes_online],["Contributors",s?.contributors],["Jobs today",s?.jobs_today],["Jobs served",s?.jobs_done],["Tokens served",s?.tokens_served_total]]
+    .map(([t,v])=>`<div><b class="num">${s&&v!=null?big(v):"–"}</b><span class="note">${t}</span></div>`).join("");
+  $("c-rows").innerHTML=CERR&&!CONTRIB?`<tr class="emp"><td colspan="5"><b>Couldn't load contributors</b><p>${esc(CERR.message)}</p><button type="button" class="btn s" data-cretry>Try again</button></td></tr>`
+   :!CONTRIB?skel(5,4):CONTRIB.length?CONTRIB.map((c,i)=>`<tr><td class="r num rk">${i+1}</td><td class="wide"><b style="font-weight:600"><span class="rkm">${i+1}. </span>${esc(c.node_name||c.name||"node")}</b>${c.house?'<span class="tag ink">Run by SpareFlops</span>':""}<span class="s">${esc(c.region||"")}</span></td><td class="c wide">${esc(c.hardware||"–")}</td><td class="r num" data-l="Jobs">${fmt(c.jobs_served??c.jobs_done)}</td><td class="r num" data-l="Tokens">${big(c.tokens_served)}</td></tr>`).join("")
+   :`<tr class="emp"><td colspan="5"><b>Nobody has served a job yet</b><p>Be the first name on this list.</p>${shareLine()}</td></tr>`;
 }
 
 /* ---------- account ---------- */
+let USAGE=null,UERR=null,SHOWKEY=false;
+async function loadUsage(){
+  if(!KEY){USAGE=null;drawAccount();return}
+  try{USAGE=await rpc("get_usage",{p_api_key:KEY});UERR=null}catch(e){UERR=e}
+  drawAccount();
+}
+const lim=(u,k,def)=>n0(u?.limits?.[k]??u?.[k]??def);
+function meter(used,max,label){const pct=max?Math.min(100,used/max*100):0;return `<div><b class="num" style="font-size:30px;display:block;line-height:1.1">${fmt(used)} <span class="note" style="font-size:16px">of ${fmt(max)}</span></b><span class="note">${label}</span><div class="bar" role="img" aria-label="${Math.round(pct)}% used"><i class="${pct>=80?"hi":""}" style="width:${pct}%"></i></div></div>`}
 function drawAccount(){
   const box=$("acc");
   if(!KEY){
-    box.innerHTML=`<div class="agrid">
-      <form id="a-new" class="stack" novalidate>
-        <h2 style="font-size:26px">Create an account</h2>
-        <p class="note" style="margin:0">You get a key and $5 of test credit, once. No email or card needed.</p>
-        <label class="f">Display name<input id="a-name" maxlength="60" autocomplete="nickname" placeholder="For example, Riya"></label>
+    box.innerHTML=`<div class="ngrid" style="margin-top:20px">
+      <div class="stack">
+        <h2 style="font-size:26px">No account in this browser yet</h2>
+        <p style="margin:0;color:var(--gra)">One is made automatically the first time you run a prompt. You can also make it now.</p>
         <p class="err" id="a-err"></p>
-        <button type="submit" class="btn p" id="a-go" style="justify-self:start;min-width:16ch">Create account</button>
-      </form>
+        <div class="cta"><button type="button" class="btn p" id="a-new">Make my account</button><a class="btn" href="#home">Try a prompt</a></div>
+      </div>
       <form id="a-old" class="stack" novalidate>
         <h2 style="font-size:26px">Use a key you already have</h2>
-        <p class="note" style="margin:0">From an earlier visit, or from <code>spareflops init --new-account</code>.</p>
         <label class="f">Account key<input id="a-key" type="password" autocomplete="off" spellcheck="false" placeholder="sfb_…"></label>
         <p class="err" id="a-kerr"></p>
         <button type="submit" class="btn" style="justify-self:start">Use this key</button>
       </form></div>`;
-    $("a-new").addEventListener("submit",createAccount);
+    $("a-new").addEventListener("click",async e=>{e.target.disabled=true;try{await ensureKey();await loadUsage()}catch(x){$("a-err").textContent=x.message;e.target.disabled=false}});
     $("a-old").addEventListener("submit",useKey);
     return;
   }
-  const W=WALLET;
-  const keyBox=FRESH_KEY?`<div class="keybox" style="margin-top:20px"><h2>Your account key</h2><p style="margin:0">Copy it now and keep it somewhere safe. This is the only time it's shown. We store only a scrambled version, so we can't recover it.</p>
-    <div class="codeline" style="margin:0"><code id="k-val">${esc(FRESH_KEY)}</code><button type="button" data-copy="${esc(FRESH_KEY)}">Copy</button></div>
-    <p class="note" style="margin:0">It's also saved in this browser. Paste it into <code>spareflops init --key</code> or the Claude plugin.</p>
-    <button type="button" class="btn s" id="k-done" style="justify-self:start">I've saved it</button></div>`:"";
-  if(!W){
-    box.innerHTML=keyBox+(WALLET_ERR?`<div class="stack" style="margin-top:28px;max-width:640px"><p class="err">${esc(WALLET_ERR.message)}</p><div class="cta"><button type="button" class="btn" id="a-retry">Try again</button><button type="button" class="btn" id="a-forget">Forget this key on this browser</button></div></div>`:`<p class="note" style="margin-top:28px">Loading your account</p>`);
-    $("a-retry")?.addEventListener("click",e=>{e.target.disabled=true;e.target.textContent="Trying";loadWallet()});
-    $("a-forget")?.addEventListener("click",forget);
-    $("k-done")?.addEventListener("click",()=>{FRESH_KEY=null;drawAccount()});
-    return;
-  }
-  const jobs=Array.isArray(W.jobs)?W.jobs:[],served=Array.isArray(W.served)?W.served:[],nodes=Array.isArray(W.nodes)?W.nodes:[];
-  const stat=s=>({done:"Done",failed:'<span class="bad">Failed, refunded</span>',expired:'<span class="warn">Timed out, refunded</span>',queued:"Queued",running:"Running"}[s]||esc(s));
-  box.innerHTML=keyBox+`
-    <p style="margin:20px 0 0">Signed in as <b style="font-weight:600">${esc(W.display_name)}</b>. ${W.test_credit!==false?"Balances are test credit, not real money.":""}</p>
-    <div class="sum">
-      <div><b class="num">${usd(W.balance_micro)}</b><span class="note">Balance, test credit <span class="inr">${inr(W.balance_micro)}</span></span></div>
-      <div><b class="num">${usd(W.held_micro)}</b><span class="note">Held for running jobs</span></div>
-      <div><b class="num">${usd(W.pending_earnings_micro)}</b><span class="note">Earnings from your nodes${String(W.earnings_payable)==="false"?", not payable":""}</span></div>
-      <div><b class="num">${jobs.length}</b><span class="note">Recent jobs</span></div>
-    </div>
-    <h2 class="sec">Your nodes</h2>
-    ${nodes.length?`<div class="scroll"><table class="mt"><thead><tr><th>Node</th><th>Status</th><th>Sandbox</th><th class="r">Speed</th><th class="r">Jobs</th></tr></thead><tbody>${nodes.map(n=>`<tr><td class="wide"><b style="font-weight:600">${esc(n.name)}</b><span class="s">${esc(n.hardware)}, ${esc(n.backend)} backend</span></td><td data-l="">${n.online?'<span class="ok">Online</span>':n.status=="paused"?"Paused":"Offline"}<span class="s">Last seen ${esc(ago(n.last_seen))}</span></td><td class="c">${n.sandbox_verified?'<span class="ok">Verified</span>':'<span class="warn">Not verified</span>'}</td><td class="r num" data-l="Speed">${n.measured_tps?Math.round(n0(n.measured_tps))+" tok/s":"–"}</td><td class="r num" data-l="Jobs">${n0(n.jobs_done)}${n0(n.strikes)?`<span class="s bad">${plural(n0(n.strikes),"strike","strikes")}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`
-      :`<p class="empty">No nodes yet. <a href="#node">Install the node</a> and run <code>spareflops init --key</code> with your key.</p>`}
-    <h2 class="sec">Jobs you ran</h2>
-    ${jobs.length?`<div class="scroll"><table class="mt"><thead><tr><th>When</th><th>Model</th><th>Status</th><th class="r">Tokens, est.</th><th class="r">Cost</th></tr></thead><tbody>${jobs.map(j=>`<tr><td class="c">${esc(when(j.created_at))}</td><td class="wide"><b style="font-weight:600">${esc(mName(j.model))}</b></td><td>${stat(j.status)}</td><td class="r num" data-l="Tokens">${n0(j.est_tokens_in)} in, ${n0(j.est_tokens_out)} out</td><td class="r num" data-l="Cost">${j.cost_micro!=null?usd(j.cost_micro):"–"}</td></tr>`).join("")}</tbody></table></div>`
-      :`<p class="empty">No jobs yet. <a href="#gpu">Get a quote on a GPU</a>, or ask Claude once the plugin is set up.</p>`}
-    ${served.length?`<h2 class="sec">Jobs your nodes served</h2><div class="scroll"><table class="mt"><thead><tr><th>When</th><th>Model</th><th class="r">Gross</th><th class="r">Fee</th><th class="r">You get</th></tr></thead><tbody>${served.map(j=>`<tr><td class="c">${esc(when(j.created_at))}</td><td class="wide"><b style="font-weight:600">${esc(mName(j.model))}</b><span class="s">${stat(j.status)}</span></td><td class="r num" data-l="Gross">${j.gross_micro!=null?usd(j.gross_micro):"–"}</td><td class="r num" data-l="Fee">${j.fee_micro!=null?usd(j.fee_micro):"–"}</td><td class="r num" data-l="You get">${j.net_micro!=null?usd(j.net_micro):"–"}</td></tr>`).join("")}</tbody></table></div><p class="note">Earnings clear after ${esc(W.holdback_days??7)} days. In the test phase they're never paid out.</p>`:""}
-    <h2 class="sec">Connect Claude</h2>
-    <div class="stack" style="border-top:1px solid var(--ink);padding-top:16px;max-width:720px">
-      <p style="margin:0">To use SpareFlops from claude.ai, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste this address.</p>
-      <div class="codeline" style="margin:0"><code>https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp</code><button type="button" data-copy="https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp">Copy</button></div>
-      <p class="note" style="margin:0">Claude then opens a SpareFlops page asking you to allow access. In this browser your key is filled in for you; press Allow. To disconnect, remove the connector in Claude.</p>
-      <p class="note" style="margin:0">Using Claude Code instead? Install the plugin from <a href="#claude">Use it from Claude</a> and paste your key when it asks.</p>
-    </div>
-    <h2 class="sec">Settings</h2>
-    <div class="stack" style="border-top:1px solid var(--ink);padding-top:16px;max-width:720px">
-      <label class="chk"><input type="checkbox" id="a-consent" ${hasConsent()?"checked":""}><span><b style="font-weight:600">I understand who can read my prompts.</b> <span class="note" style="font-size:15px">${esc(WARNING)} Untick to be asked again before each job.</span></span></label>
-      <div class="cta"><button type="button" class="btn s" id="a-forget">Forget this key on this browser</button></div>
-      <p class="note" style="margin:0" id="a-fnote">Forgetting doesn't delete the account. You'll need the key to use it again.</p>
+  const u=USAGE;
+  const masked=KEY.slice(0,4)+"••••••••"+KEY.slice(-4);
+  const keyHtml=`<h2 class="sec">Your key</h2>
+    <div class="stack" style="border-top:1px solid var(--ink);padding-top:16px;max-width:720px;gap:10px">
+      <div class="codeline" style="margin:0"><code>${esc(SHOWKEY?KEY:masked)}</code><button type="button" id="k-show">${SHOWKEY?"Hide":"Show"}</button><button type="button" data-copy="${esc(KEY)}">Copy</button></div>
+      <p class="note" style="margin:0">Treat it like a password. Anyone with it can run prompts as you. To use it on another device, paste it on that device's Account page.</p>
     </div>`;
-  $("k-done")?.addEventListener("click",()=>{FRESH_KEY=null;drawAccount()});
-  $("a-consent").addEventListener("change",e=>lsSet(consentKey(),e.target.checked?"1":null));
-  $("a-forget").addEventListener("click",forget);
-}
-function forget(e){
-  const b=e.target;
-  if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Forget the key? Click again to confirm";return}
-  lsSet("sf-key",null);KEY=null;WALLET=null;WALLET_ERR=null;FRESH_KEY=null;drawHeader();drawAccount();
-}
-async function createAccount(e){
-  e.preventDefault();
-  const name=$("a-name").value.trim(),err=$("a-err"),b=$("a-go");
-  if(!name){err.textContent="Add a display name.";$("a-name").focus();return}
-  b.disabled=true;b.textContent="Creating";err.textContent="";
-  try{
-    const r=await rpc("create_account",{p_display_name:name});
-    if(!r||typeof r.api_key!="string")throw new ApiErr("bad_reply","SpareFlops answered, but without a key. Try again.");
-    KEY=r.api_key;FRESH_KEY=r.api_key;lsSet("sf-key",KEY);
-    await loadWallet();
-    if(r.note&&!n0(r.test_grant_micro))$("acc").insertAdjacentHTML("afterbegin",`<p class="inf" style="margin-top:20px">${esc(r.note)}</p>`);
-    $("k-val")?.scrollIntoView({block:"center"});
-  }catch(x){err.textContent=x.message;b.disabled=false;b.textContent="Create account"}
+  const connect=`<h2 class="sec">Connect Claude</h2>
+    <div class="stack" style="border-top:1px solid var(--ink);padding-top:16px;max-width:720px;gap:10px">
+      <p style="margin:0">In claude.ai, open Settings, then Connectors, choose Add custom connector, name it SpareFlops and paste this address. Then press Connect on the page Claude opens; this browser's account is used.</p>
+      <div class="codeline" style="margin:0"><code>https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp</code><button type="button" data-copy="https://mxmcqczkvciotfknrpab.supabase.co/functions/v1/mcp">Copy</button></div>
+      <p class="note" style="margin:0">Claude Code: see <a href="#claude">Use it from Claude</a>.</p>
+    </div>`;
+  const forget=`<h2 class="sec">Forget this browser's key</h2>
+    <div class="stack" style="border-top:1px solid var(--ink);padding-top:16px;max-width:720px;gap:10px">
+      <p class="note" style="margin:0">The account isn't deleted. Copy the key first if you want to use it again.</p>
+      <div class="cta"><button type="button" class="btn s" id="a-forget">Forget key</button></div>
+    </div>`;
+  let main;
+  if(!u){
+    main=UERR?`<div class="stack" style="margin-top:20px;max-width:640px"><p class="err">${esc(UERR.message)}</p><div class="cta"><button type="button" class="btn" id="a-retry">Try again</button></div></div>`:`<p class="note" style="margin-top:20px">Loading your usage</p>`;
+  }else{
+    const jobs=Array.isArray(u.jobs)?u.jobs:[],nodes=Array.isArray(u.nodes)?u.nodes:[];
+    const stat=s=>({done:"Done",failed:'<span class="bad">Failed</span>',expired:'<span class="warn">Timed out</span>',queued:"Queued",running:"Running"}[s]||esc(s));
+    main=`
+    <h2 class="sec" style="margin-top:28px">Today</h2>
+    <div class="ngrid" style="margin-top:0;border-top:1px solid var(--ink);padding-top:16px;gap:24px">
+      ${meter(n0(u.jobs_today),lim(u,"jobs_per_account_day",LIMITS.jobs),"Jobs today")}
+      ${meter(n0(u.chars_today),lim(u,"chars_per_account_day",LIMITS.chars),"Prompt characters today")}
+    </div>
+    <p class="note">Limits reset at midnight UTC${u.resets_at?`, in about ${esc(ago(u.resets_at).replace(" ago",""))}`:""}. They're shared fair-use limits, the same for everyone.</p>
+    <h2 class="sec">Recent jobs</h2>
+    ${jobs.length?`<div class="scroll"><table class="mt"><thead><tr><th>When</th><th>Model</th><th>Status</th><th class="r">Tokens, est.</th><th class="r">Time</th></tr></thead><tbody>${jobs.map(j=>`<tr><td class="c">${esc(when(j.created_at))}</td><td class="wide"><b style="font-weight:600">${esc(mName(j.model))}</b></td><td>${stat(j.status)}</td><td class="r num" data-l="Tokens">${fmt(j.est_tokens_in)} in, ${fmt(j.est_tokens_out)} out</td><td class="r num" data-l="Time">${j.seconds!=null?n0(j.seconds).toFixed(1)+" s":"–"}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="empty">No jobs yet. <a href="#home">Try a prompt</a>.</p>`}
+    <h2 class="sec">Your machines</h2>
+    ${nodes.length?`<div class="scroll"><table class="mt"><thead><tr><th>Machine</th><th>Status</th><th>Sandbox</th><th class="r">Jobs served</th><th class="r">Tokens served</th></tr></thead><tbody>${nodes.map(n=>`<tr><td class="wide"><b style="font-weight:600">${esc(n.name)}</b><span class="s">${esc(n.hardware||"")}${n.backend?", "+esc(n.backend)+" backend":""}</span></td><td data-l="">${n.hidden?'<span class="bad">Hidden for review</span>':n.online?'<span class="ok">Online</span>':n.status=="paused"?"Paused":"Offline"}<span class="s">Last seen ${esc(ago(n.last_seen))}${n0(n.strikes)?`, ${plural(n0(n.strikes),"strike","strikes")}`:""}</span></td><td class="c">${n.sandbox_verified?'<span class="ok">Verified</span>':'<span class="warn">Not verified</span>'}</td><td class="r num" data-l="Jobs">${fmt(n.jobs_done??n.jobs_served)}</td><td class="r num" data-l="Tokens">${big(n.tokens_served)}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="empty">You're not sharing a machine yet. <a href="#share">Share your GPU</a> with one command.</p>`}`;
+  }
+  box.innerHTML=main+keyHtml+connect+forget;
+  $("a-retry")?.addEventListener("click",e=>{e.target.disabled=true;e.target.textContent="Trying";loadUsage()});
+  $("k-show").addEventListener("click",()=>{SHOWKEY=!SHOWKEY;drawAccount()});
+  $("a-forget").addEventListener("click",e=>{
+    const b=e.target;if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Forget it? Press again to confirm";return}
+    lsSet("sf-key",null);KEY=null;USAGE=null;UERR=null;SHOWKEY=false;drawAccount();
+  });
 }
 async function useKey(e){
   e.preventDefault();
   const k=$("a-key").value.trim(),err=$("a-kerr");
-  if(!/^sfb_\S+$/.test(k)){err.textContent="Account keys start with sfb_. Node keys (sfn_) don't work here.";return}
-  const b=e.submitter||$("a-old").querySelector("button");b.disabled=true;err.textContent="";
-  try{WALLET=await rpc("get_wallet",{p_api_key:k});KEY=k;lsSet("sf-key",k);WALLET_ERR=null;drawHeader();drawAccount()}
+  if(!/^sfb_\S+$/.test(k)){err.textContent="Account keys start with sfb_.";return}
+  const b=$("a-old").querySelector("button");b.disabled=true;err.textContent="";
+  try{USAGE=await rpc("get_usage",{p_api_key:k});KEY=k;lsSet("sf-key",k);UERR=null;drawAccount()}
   catch(x){err.textContent=x.message;b.disabled=false}
 }
 
+/* ---------- run-on dialog ---------- */
+const dg=$("dg");let dgRunner=null;
+function closeDg(){dg.close()}
+dg.addEventListener("close",()=>{dgRunner?.stop();dgRunner=null});
+$("dg-x").addEventListener("click",closeDg);
+dg.addEventListener("click",e=>{if(e.target===dg)closeDg()});
+function openRunOn(id){
+  const o=[...(M.gpu||[]),...(M.ram||[])].find(x=>x.offer_id==id);if(!o)return;
+  $("dg-t").textContent=`Run on ${o.node_name||"this machine"}`;
+  $("dg-s").textContent=`${mName(o.model)}, ${o.hardware||"unknown hardware"}, ${o.region||"region not given"}`;
+  dgRunner?.stop();dgRunner=Runner($("dg-b"),{id:"dr",offer:o});
+  if(!dg.open)dg.showModal();
+  $("dr-p")?.focus();
+}
+
+/* ---------- shared clicks ---------- */
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.append(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e2){return false}}}
+document.addEventListener("click",async e=>{
+  const c=e.target.closest("[data-copy]");
+  if(c){const ok=await copyText(c.dataset.copy);const was=c.dataset.label||(c.dataset.label=c.textContent);c.textContent=ok?"Copied":"Select and copy";setTimeout(()=>{c.textContent=was},2000);return}
+  const r=e.target.closest("[data-retry]");if(r){r.disabled=true;r.textContent="Checking";loadMarket();return}
+  const cr=e.target.closest("[data-cretry]");if(cr){cr.disabled=true;loadContrib();return}
+  const ro=e.target.closest("[data-runon]");if(ro)openRunOn(ro.dataset.runon);
+});
+
 /* ---------- routing ---------- */
-const VIEWS=["home","gpu","ram","node","account"],ANCH={claude:"claude",fees:"fees",protect:"protect","faq-s":"faq-s"};
+const VIEWS=["home","use","share","contributors","account"],ANCH=["claude","protect","faq-s"];
 function route(){
   const h=location.hash.slice(1);
   const v=VIEWS.includes(h)?h:"home";
   for(const k of VIEWS)$("v-"+k).hidden=k!=v;
   document.querySelectorAll("nav a").forEach(a=>{const on=a.dataset.v==v;a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
-  if(dg.open)closeJob();
-  if(ANCH[h])requestAnimationFrame(()=>$(ANCH[h]).scrollIntoView());else scrollTo(0,0);
-  if(v=="account"&&KEY)loadWallet();
+  if(dg.open)closeDg();
+  if(ANCH.includes(h))requestAnimationFrame(()=>$(h).scrollIntoView());else scrollTo(0,0);
+  if(v=="account")loadUsage();
+  if(v=="contributors")loadContrib();
 }
 addEventListener("hashchange",route);
 
-function drawMarket(){drawHome();drawGpu();drawRam()}
-/* refresh offers quietly while the tab is visible; no animation */
+function drawMarket(){drawHome();drawUse();drawContrib()}
 setInterval(()=>{if(!document.hidden&&!dg.open)loadMarket()},30000);
-
-fillEstModels();estimate();drawMarket();drawHeader();drawAccount();route();loadMarket();loadWallet();
+drawMarket();drawAccount();route();loadMarket();
 }
 </script>
 </body>

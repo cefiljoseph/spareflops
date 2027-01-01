@@ -15,27 +15,27 @@ const env = (k: string): string | undefined =>
 const RPC_URL = (env("SPAREFLOPS_URL") || env("SUPABASE_URL") || "").replace(/\/$/, "");
 // Supabase sets SUPABASE_URL and SUPABASE_ANON_KEY for every edge function.
 const ANON_KEY = env("SPAREFLOPS_ANON_KEY") || env("SUPABASE_ANON_KEY") || "";
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const CONNECT_PAGE = env("SPAREFLOPS_CONNECT_PAGE") || "https://cefiljoseph.github.io/spareflops/connect.html";
 const SUPABASE_PUBLIC = env("SUPABASE_URL");
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_WAIT_S = 40; // edge functions have a wall-clock limit; get_job picks up longer jobs
 
-const WARNING = "Two parties can read this prompt: the seller's machine that runs it, and SpareFlops' " +
-  "server that passes it along. Prompts are deleted once the job is settled. " +
+const WARNING = "Two parties can read this prompt: the volunteer's machine that runs it, and SpareFlops' " +
+  "server that passes it along. Prompts are deleted once the job is finished. " +
   "Don't send passwords, keys or private data.";
 
-const INSTRUCTIONS = `SpareFlops runs prompts on open-weight models (Llama, Qwen, Mistral, DeepSeek)
-hosted on other people's spare GPUs. It is in a test phase: balances are test credit.
+const INSTRUCTIONS = `SpareFlops is a free, open-source network: volunteers share spare GPUs to run
+open-weight models (Llama, Qwen, Mistral, DeepSeek). Nothing costs money; fair-use limits apply.
 Rules for using these tools:
-1. Always call quote_job first and show the user the model, hardware, region, the
-   maximum cost and this warning: "${WARNING}"
-2. Only call run_job after the user says yes to that quote, with the offer_id from it
-   and a max_cost_usd no higher than the quoted maximum unless the user agrees.
-3. Never send passwords, API keys, personal data or confidential text.
-4. When you use a result, say it came from <model> on a seller's <hardware> via
-   SpareFlops, and give the cost. Don't present it as your own answer.
-5. If an offer is marked mock, the reply is an echo and no model ran; say so.`;
+1. Before the first job in a conversation, tell the user once: "${WARNING}"
+2. Never send passwords, API keys, personal data or confidential text. Strip them first,
+   or don't offload.
+3. When you use a result, say it came from <model> on a volunteer's <hardware> via
+   SpareFlops. Don't present it as your own answer, and check it before relying on it.
+4. If an offer or job is marked mock, the reply is an echo and no model ran; say so.
+5. If a reply is clearly harmful, spam, or plainly from the wrong model, call report_job.
+6. If no machine is online for a model, say so; don't retry in a loop.`;
 
 class ToolError extends Error {}
 class RpcFail extends ToolError {
@@ -74,17 +74,10 @@ async function rpc(fn: string, args: Record<string, unknown>): Promise<any> {
   return data;
 }
 
-const usd = (m: number | null | undefined) =>
-  m == null ? null : (m / 1e6 < 0.01 ? `$${(m / 1e6).toFixed(6)}` : `$${(m / 1e6).toFixed(4)}`);
-const inr = (m: number | null | undefined, rate: unknown) =>
-  m == null || !rate ? null : `≈ ₹${((m / 1e6) * Number(rate)).toFixed(4)} (approx.)`;
-
 function offerView(o: any) {
   const v: any = {};
-  for (const k of ["offer_id", "market", "model", "hardware", "region", "measured_tps", "sandbox_verified",
-                   "canary_pass", "canary_total", "jobs_done", "house", "mock"]) v[k] = o[k];
-  if (o.market === "gpu") { v.price_in_per_1m = usd(o.price_in_micro); v.price_out_per_1m = usd(o.price_out_micro); }
-  else v.price_per_hour = usd(o.price_hour_micro);
+  for (const k of ["offer_id", "market", "model", "node_name", "hardware", "region", "measured_tps", "queued",
+                   "sandbox_verified", "jobs_done", "house", "mock"]) v[k] = o[k];
   if (o.house) v.operator = "Run by SpareFlops";
   if (o.mock) v.note = "Mock backend: replies are echoes; no model runs.";
   return v;
@@ -95,13 +88,13 @@ function jobView(j: any) {
   if (j.status === "done") {
     Object.assign(v, {
       output: j.output, estimated_tokens_in: j.est_tokens_in, estimated_tokens_out: j.est_tokens_out,
-      cost: usd(j.cost_micro), cost_usd: j.cost_micro / 1e6, receipt: j.receipt, receipt_signature: j.receipt_sig,
-      attribution: `Reply from ${j.model} on a seller's ${j.hardware} (${j.region}) via SpareFlops.`,
+      seconds: j.seconds, receipt: j.receipt, receipt_signature: j.receipt_sig,
+      attribution: `Reply from ${j.model} on a volunteer's ${j.hardware} (${j.region}) via SpareFlops.`,
     });
     if (j.mock) v.note = "Mock backend: this is an echo, no model ran.";
     if (j.house) v.operator = "Run by SpareFlops";
   } else if (j.status === "failed" || j.status === "expired") {
-    Object.assign(v, { charged: "$0", refunded: usd(j.refunded_micro), reason: j.fail_reason });
+    Object.assign(v, { reason: j.fail_reason, note: "No reply came back. Try again; another machine may pick it up." });
   } else {
     v.note = "Still running. Call get_job with this job_id.";
   }
@@ -119,61 +112,37 @@ type Tool = {
 
 const TOOLS: Tool[] = [
   {
-    name: "find_offers", title: "Find offers",
-    description: "List online SpareFlops offers, cheapest first. Free; creates no job.",
+    name: "find_offers", title: "Find machines",
+    description: "List machines online now, fastest and least busy first. Creates no job.",
     inputSchema: { type: "object", properties: {
       model: { type: "string", description: 'Optional model id, e.g. "llama-3.3-70b", "qwen-2.5-14b", "llama-3.1-8b".' },
       market: { type: "string", enum: ["gpu", "ram"], default: "gpu",
-                description: '"gpu" (pay per estimated token) or "ram" (beta, CPU inference rented by the hour).' },
+                description: '"gpu" or "ram" (beta: big models on high-memory CPU machines).' },
     } },
     annotations: { readOnlyHint: true, openWorldHint: true },
     run: async (a) => {
       const offers = await rpc("list_offers", { p_market: a.market || "gpu", p_model: a.model });
-      return { count: offers.length, offers: offers.map(offerView), note: "Only nodes seen in the last 90 seconds are listed." };
+      return { count: offers.length, offers: offers.map(offerView), note: "Only machines seen in the last 90 seconds are listed." };
     },
   },
   {
-    name: "quote_job", title: "Quote a job",
-    description: "Price a prompt before running it. Free; creates no job and sends no prompt text. " +
-      "Picks the cheapest online offer for `model` (never your own node) unless `offer_id` is given. " +
-      "Show the user the model, hardware, region, max cost and the warning, and ask before run_job.",
+    name: "run_job", title: "Run a prompt",
+    description: "Run a prompt on a volunteer's machine. Free; fair-use limits apply. " +
+      "Give `model` (SpareFlops picks the fastest, least busy machine that isn't yours) or an `offer_id` from find_offers. " +
+      "The volunteer's machine and SpareFlops' server can read the prompt: before the first job in a conversation tell " +
+      "the user so, and never send passwords, keys or private data. " +
+      `Waits up to ${MAX_WAIT_S} seconds for the reply; if it isn't done, use get_job with the returned job_id.`,
     inputSchema: { type: "object", required: ["prompt"], properties: {
-      prompt: { type: "string", description: "The prompt you plan to run (only its length is sent)." },
-      model: { type: "string" }, offer_id: { type: "string" },
-      max_output_tokens: { type: "integer", minimum: 1, maximum: 8192, default: 512 },
-    } },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-    run: async (a, key) => {
-      const q = await rpc("quote_job", { p_api_key: key, p_model: a.model, p_offer_id: a.offer_id,
-        p_prompt_chars: String(a.prompt ?? "").length, p_max_output_tokens: a.max_output_tokens ?? 512 });
-      const res: any = { offer: offerView(q.offer), warning: q.warning };
-      if (q.market === "ram") return { ...res, reservation_active: q.reservation_active, note: q.note };
-      return { ...res,
-        estimated_input_tokens: q.est_tokens_in, max_output_tokens: q.max_output_tokens,
-        max_cost_usd: Math.round(q.est_max_cost_micro) / 1e6, max_cost: usd(q.est_max_cost_micro),
-        max_cost_inr: inr(q.est_max_cost_micro, q.inr_rate), minimum_charge: usd(q.min_charge_micro),
-        balance: usd(q.balance_micro), tokens_note: q.tokens_note,
-        next_step: "Show this quote and warning to the user. If they agree, call run_job with this offer_id and max_cost_usd." };
-    },
-  },
-  {
-    name: "run_job", title: "Run a job (spends credit)",
-    description: "Run a prompt on a seller's machine and charge up to max_cost_usd (test credit in this phase). " +
-      "Only call this after quote_job, after showing the user the quote and the warning, and after the user said yes. " +
-      "The seller's machine and SpareFlops' relay can read the prompt: never send passwords, keys or private data. " +
-      `Waits up to ${MAX_WAIT_S} seconds for the result; if it isn't done, use get_job with the returned job_id. ` +
-      "Cost never exceeds max_cost_usd.",
-    inputSchema: { type: "object", required: ["prompt", "offer_id", "max_cost_usd"], properties: {
-      prompt: { type: "string" }, offer_id: { type: "string" },
-      max_cost_usd: { type: "number", minimum: 0.001, description: "Spend cap for this job, from the quote." },
-      max_output_tokens: { type: "integer", minimum: 1, maximum: 8192, default: 512 },
+      prompt: { type: "string" },
+      model: { type: "string", description: 'Model id, e.g. "llama-3.1-8b". Needed unless offer_id is given.' },
+      offer_id: { type: "string", description: "Optional: a specific machine's offer from find_offers." },
+      max_output_tokens: { type: "integer", minimum: 1, maximum: 2048, default: 512 },
       wait_seconds: { type: "integer", minimum: 0, maximum: MAX_WAIT_S, default: 30 },
     } },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     run: async (a, key) => {
-      const cap = Math.floor(Number(a.max_cost_usd) * 1e6);
-      const r = await rpc("run_job", { p_api_key: key, p_offer_id: a.offer_id, p_prompt: a.prompt,
-        p_max_cost_micro: cap, p_max_output_tokens: a.max_output_tokens ?? 512 });
+      const r = await rpc("run_job", { p_api_key: key, p_prompt: a.prompt, p_model: a.model, p_offer_id: a.offer_id,
+        p_max_output_tokens: a.max_output_tokens ?? 512 });
       const deadline = Date.now() + Math.max(0, Math.min(Number(a.wait_seconds ?? 30), MAX_WAIT_S)) * 1000;
       let job: any;
       for (;;) {
@@ -181,29 +150,39 @@ const TOOLS: Tool[] = [
         if (!["queued", "running"].includes(job.status) || Date.now() >= deadline) break;
         await sleep(1000);
       }
-      return jobView(job);
+      return { ...jobView(job), warning: r.warning };
     },
   },
   {
     name: "get_job", title: "Get a job",
-    description: "Status, output and final cost of one of your jobs. Free.",
+    description: "Status and reply of one of your jobs.",
     inputSchema: { type: "object", required: ["job_id"], properties: { job_id: { type: "string" } } },
     annotations: { readOnlyHint: true, openWorldHint: true },
     run: async (a, key) => jobView(await rpc("get_job", { p_api_key: key, p_job_id: a.job_id })),
   },
   {
-    name: "get_wallet", title: "Get wallet",
-    description: "Your balance, money held for running jobs, seller earnings and recent jobs. Free.",
+    name: "get_usage", title: "Get usage",
+    description: "Today's jobs and prompt characters against the fair-use limits, recent jobs, and what your own machines have served.",
     inputSchema: { type: "object", properties: {} },
     annotations: { readOnlyHint: true, openWorldHint: true },
     run: async (_a, key) => {
-      const w = await rpc("get_wallet", { p_api_key: key });
-      return { balance: usd(w.balance_micro), balance_inr: inr(w.balance_micro, w.inr_rate),
-        held_for_running_jobs: usd(w.held_micro), pending_seller_earnings: usd(w.pending_earnings_micro),
-        test_credit: w.test_credit,
-        note: w.test_credit ? "Test phase: credit can't be withdrawn and earnings are never paid out." : null,
-        recent_jobs: (w.jobs || []).map((j: any) => ({ job_id: j.job_id, status: j.status, model: j.model, cost: usd(j.cost_micro) })) };
+      const u = await rpc("get_usage", { p_api_key: key });
+      return { jobs_today: u.jobs_today, chars_today: u.chars_today, resets_at: u.resets_at, limits: u.limits,
+        recent_jobs: (u.jobs || []).map((j: any) => ({ job_id: j.job_id, status: j.status, model: j.model, seconds: j.seconds })),
+        served_by_your_machines: { jobs: u.served.jobs, estimated_tokens: u.served.tokens },
+        your_nodes: (u.nodes || []).map((n: any) => ({ name: n.name, online: n.online, jobs_done: n.jobs_done, hidden: n.hidden })) };
     },
+  },
+  {
+    name: "report_job", title: "Report a reply",
+    description: 'Report a reply you got: reason is "harmful", "wrong_model", "spam" or "other". One report per job. ' +
+      "Machines reported by several people are hidden until reviewed.",
+    inputSchema: { type: "object", required: ["job_id", "reason"], properties: {
+      job_id: { type: "string" },
+      reason: { type: "string", enum: ["harmful", "wrong_model", "spam", "other"] },
+    } },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    run: async (a, key) => await rpc("report_job", { p_api_key: key, p_job_id: a.job_id, p_reason: a.reason }),
   },
 ];
 

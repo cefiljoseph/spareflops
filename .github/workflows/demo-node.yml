@@ -1,7 +1,7 @@
 name: Demo node (mock model)
 # Runs a SpareFlops seller node on a GitHub runner so the live market is never empty.
 # It uses the MOCK backend: replies are generated test text, not a real model, and the
-# website labels the offer as a mock node. Each run creates its own test account.
+# website labels the offer as a mock node. Each run creates its own contributor account.
 on:
   workflow_dispatch:
   schedule:
@@ -29,6 +29,6 @@ jobs:
       - name: Sandbox and speed check
         run: spareflops check 2>&1 | sed -E 's/sf[bn]_[0-9a-f]+/[redacted]/g'
       - name: Offer Llama 3.1 8B (mock replies)
-        run: spareflops offer --market gpu --model llama-3.1-8b --in 0.02 --out 0.05
+        run: spareflops offer --market gpu --model llama-3.1-8b
       - name: Serve jobs for about 5 h 50 min
         run: timeout 21000 spareflops start || [ $? -eq 124 ]

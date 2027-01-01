@@ -22,7 +22,7 @@ from mcp.client.auth import OAuthClientProvider
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 from mcp.shared.auth import AuthorizationCodeResult, OAuthClientMetadata
 
-from conftest import REPO, make_account, make_node
+from conftest import REPO, assert_no_money, make_account, make_node
 from test_e2e import tool_json
 
 REDIRECT = "https://claude.example/api/mcp/auth_callback"
@@ -159,9 +159,10 @@ def test_oauth_manual_flow_tokens_and_refresh(rpc, env):
                             "client_id": client["client_id"], "redirect_uri": REDIRECT, "code_verifier": verifier}, form=True)
         assert st == 400
 
-        st, _, w = _mcp(base, tok["access_token"], "tools/call", {"name": "get_wallet", "arguments": {}})
+        st, _, w = _mcp(base, tok["access_token"], "tools/call", {"name": "get_usage", "arguments": {}})
         assert st == 200 and w["result"]["isError"] is False
-        assert w["result"]["structuredContent"]["balance"] == "$5.0000"
+        assert w["result"]["structuredContent"]["jobs_today"] == 0
+        assert_no_money(w["result"]["structuredContent"])
 
         # refresh rotates: new pair works, old refresh token is dead
         st, _, tok2 = http("POST", f"{base}/token", {"grant_type": "refresh_token", "refresh_token": tok["refresh_token"],
@@ -170,10 +171,10 @@ def test_oauth_manual_flow_tokens_and_refresh(rpc, env):
         st, _, dead = http("POST", f"{base}/token", {"grant_type": "refresh_token", "refresh_token": tok["refresh_token"],
                            "client_id": client["client_id"]}, form=True)
         assert st == 400
-        st, _, w2 = _mcp(base, tok2["access_token"], "tools/call", {"name": "get_wallet", "arguments": {}})
+        st, _, w2 = _mcp(base, tok2["access_token"], "tools/call", {"name": "get_usage", "arguments": {}})
         assert w2["result"]["isError"] is False
         # the rotated-out access token no longer works
-        st, _, w3 = _mcp(base, tok["access_token"], "tools/call", {"name": "get_wallet", "arguments": {}})
+        st, _, w3 = _mcp(base, tok["access_token"], "tools/call", {"name": "get_usage", "arguments": {}})
         assert w3["result"]["isError"] is True and "expired" in w3["result"]["content"][0]["text"]
     finally:
         server.kill()
@@ -269,30 +270,36 @@ def test_mcp_sdk_oauth_client_end_to_end(rpc, env):
                 async with ClientSession(streams[0], streams[1]) as s:
                     init = await s.initialize()
                     tools = {t.name for t in (await s.list_tools()).tools}
-                    quote = tool_json(await s.call_tool("quote_job", {"prompt": "Say hi.", "offer_id": o["offer_id"]}))
+                    offers = tool_json(await s.call_tool("find_offers", {"model": "llama-3.1-8b"}))
                     node = asyncio.create_task(fake_node())
                     job = tool_json(await s.call_tool("run_job", {"prompt": "Say hi.", "offer_id": o["offer_id"],
-                                                                  "max_cost_usd": quote["max_cost_usd"], "wait_seconds": 20}))
+                                                                  "wait_seconds": 20}))
                     await node
-                    wallet = tool_json(await s.call_tool("get_wallet", {}))
-                    return init, tools, quote, job, wallet
+                    usage = tool_json(await s.call_tool("get_usage", {}))
+                    report = tool_json(await s.call_tool("report_job", {"job_id": job["job_id"], "reason": "other"}))
+                    return init, tools, offers, job, usage, report
 
     try:
-        init, tools, quote, job, wallet = asyncio.run(main())
+        init, tools, offers, job, usage, report = asyncio.run(main())
     finally:
         server.kill()
     assert init.server_info.name == "spareflops"
-    assert tools == {"find_offers", "quote_job", "run_job", "get_job", "get_wallet"}
-    assert "Two parties can read this prompt" in quote["warning"]
-    assert job["status"] == "done" and job["output"] == "Mock reply: done."
-    assert wallet["balance"] != "$5.0000"
+    assert tools == {"find_offers", "run_job", "get_job", "get_usage", "report_job"}
+    assert "Free" in init.instructions or "free" in init.instructions
+    assert any(x["offer_id"] == o["offer_id"] for x in offers["offers"])
+    assert "Two parties can read this prompt" in job["warning"]
+    assert job["status"] == "done" and job["output"] == "Mock reply: done." and "seconds" in job
+    assert usage["jobs_today"] == 1
+    assert report["reported"] is True
+    for payload in (offers, job, usage, report):
+        assert_no_money(payload)
 
 
 def test_account_key_header_still_works_for_other_clients(rpc, env):
     acct = make_account(rpc, "header user")
     server, base = _start_server(env)
     try:
-        st, _, w = _mcp(base, acct["api_key"], "tools/call", {"name": "get_wallet", "arguments": {}})
+        st, _, w = _mcp(base, acct["api_key"], "tools/call", {"name": "get_usage", "arguments": {}})
         assert st == 200 and w["result"]["isError"] is False
         # the old key-in-URL form is gone
         st, _, _ = http("POST", f"{base}?key={acct['api_key']}", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})

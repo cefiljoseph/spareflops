@@ -1,7 +1,8 @@
 """Model backends. Only the seller's own machine is allowed: a backend URL must be loopback.
 
-Refusing remote URLs is what stops a "node" from quietly proxying a paid AI account
-(Claude, ChatGPT, an API key) and reselling it, which SpareFlops never allows.
+Refusing remote URLs is what stops a "node" from quietly proxying someone's AI account
+(Claude, ChatGPT, an API key) and sharing it out, which SpareFlops never allows: only
+hardware people own is shared.
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ def check_local_url(url: str) -> str:
         pass
     raise RemoteBackendRefused(
         f"Refused backend {url!r}: SpareFlops only serves models running on this machine "
-        "(localhost / 127.0.0.1 / ::1). Remote APIs and paid AI accounts can't be resold.")
+        "(localhost / 127.0.0.1 / ::1). Remote APIs and AI accounts can't be shared through SpareFlops.")
 
 
 def _post(url: str, body: dict, timeout: float) -> dict:

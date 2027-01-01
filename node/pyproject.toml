@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spareflops"
-version = "0.1.0"
-description = "SpareFlops seller node: rent out your own idle GPU or RAM for open-weight model inference."
+version = "0.2.0"
+description = "SpareFlops node: share your spare GPU or RAM to run open-weight models for anyone, free and open source."
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = []   # standard library only
